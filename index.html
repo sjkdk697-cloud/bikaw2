@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>ซ่อนแอบ — เกมสยองขวัญพิกเซล</title>
+<meta name="claude:search" content="ซ่อนแอบ เกมสยองขวัญพิกเซลภาษาไทยแนวสำรวจ แก้ปริศนา และหลบผีด้วยการแอบซ่อน เล่นเป็นครูสาวใบข้าวที่ตามหาแม่ซึ่งหายไปยี่สิบปี เดินสำรวจหมู่บ้านชนบท ตามหาแม่หมอ เก็บของ 4 อย่าง ใช้ WASD กับเว้นวรรค หรือจอยสติ๊กบนมือถือ มีเสียงบรรยากาศ ฉากผีหลอก เซฟได้ ใช้เวลาเล่นประมาณ 20 นาที">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600&family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0b0a10;--paper:#e9dfc4;--blood:#b3262f;--glow:#ffd98a;--sa-b:env(safe-area-inset-bottom,0px);--sa-t:env(safe-area-inset-top,0px);--sa-l:env(safe-area-inset-left,0px);--sa-r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:'Mali','Sarabun',system-ui,sans-serif;color:var(--paper);touch-action:none;overscroll-behavior:none}
+canvas#c{position:fixed;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges}
+.px{background:rgba(10,8,16,.93);border:3px solid var(--paper);box-shadow:0 0 0 3px var(--ink),5px 5px 0 3px rgba(0,0,0,.6)}
+#hud{position:fixed;inset:0;pointer-events:none;display:none}
+#quest{position:absolute;left:calc(10px + var(--sa-l));top:calc(10px + var(--sa-t));max-width:min(62vw,420px);font-size:13px;line-height:1.35;padding:6px 10px;color:var(--glow);text-shadow:1px 1px 0 #000;background:rgba(0,0,0,.45);border-left:3px solid var(--glow)}
+#items{position:absolute;left:calc(10px + var(--sa-l));top:calc(54px + var(--sa-t));display:flex;flex-wrap:wrap;gap:4px;max-width:min(62vw,420px)}
+#items span{font-size:17px;background:rgba(0,0,0,.55);border:2px solid #5a5040;padding:0 4px;line-height:26px;height:30px}
+#menuBtn{position:absolute;right:calc(10px + var(--sa-r));top:calc(10px + var(--sa-t));width:44px;height:44px;font-size:22px;pointer-events:auto;cursor:pointer;display:flex;align-items:center;justify-content:center}
+#hide{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:30px;letter-spacing:2px;color:#d9c9a0;text-shadow:0 0 14px #000,2px 2px 0 #000;opacity:0;transition:opacity .4s}
+#hide small{display:block;font-size:13px;opacity:.75;letter-spacing:0}
+#sub{position:absolute;left:0;right:0;top:calc(66px + var(--sa-t));text-align:center;font-size:18px;color:#c9c2d8;text-shadow:0 0 10px #000,2px 2px 0 #000;opacity:0;transition:opacity .5s;font-style:italic}
+#banner{position:fixed;left:0;right:0;top:30%;text-align:center;font-size:26px;letter-spacing:3px;color:var(--paper);text-shadow:0 0 18px #000,2px 2px 0 #000;opacity:0;transition:opacity 1.2s;pointer-events:none}
+#banner small{display:block;font-size:13px;letter-spacing:1px;opacity:.7;margin-top:6px}
+#dlg{position:fixed;left:calc(10px + var(--sa-l));right:calc(10px + var(--sa-r));bottom:calc(10px + var(--sa-b));max-width:760px;margin:0 auto;padding:12px 16px 14px;min-height:92px;display:none;cursor:pointer;z-index:5}
+#dname{font-weight:600;font-size:14px;color:var(--glow);margin-bottom:3px;min-height:18px}
+#dtext{font-size:17px;line-height:1.55;min-height:52px;white-space:pre-wrap}
+#dnext{position:absolute;right:14px;bottom:6px;animation:bl 1s steps(2) infinite;color:var(--glow)}
+@keyframes bl{50%{opacity:0}}
+#choices{position:fixed;left:0;right:0;bottom:calc(120px + var(--sa-b));display:none;flex-direction:column;align-items:center;gap:8px;z-index:6}
+#choices button,.btn{font:inherit;font-size:16px;color:var(--paper);cursor:pointer;padding:9px 18px;min-width:min(86vw,320px)}
+#choices button.sel,.btn:hover,.btn.sel{background:#3a2a1c;color:#fff}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .6s;z-index:8}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9}
+#touch{position:fixed;inset:0;display:none;pointer-events:none;z-index:4}
+#joyBase{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:3px solid rgba(233,223,196,.35);background:rgba(0,0,0,.25);display:none}
+#joyKnob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:rgba(233,223,196,.5)}
+#joyHint{position:absolute;left:calc(22px + var(--sa-l));bottom:calc(26px + var(--sa-b));width:96px;height:96px;border-radius:50%;border:3px dashed rgba(233,223,196,.25);display:flex;align-items:center;justify-content:center;font-size:12px;color:rgba(233,223,196,.45);text-align:center;line-height:1.2}
+#actBtn{position:absolute;right:calc(22px + var(--sa-r));bottom:calc(30px + var(--sa-b));width:84px;height:84px;border-radius:50%;pointer-events:auto;font:600 18px 'Mali',sans-serif;color:var(--paper);background:rgba(20,16,26,.7);border:3px solid rgba(233,223,196,.55);display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.1}
+#actBtn.on{background:rgba(120,70,20,.85);border-color:var(--glow);color:#fff;box-shadow:0 0 18px rgba(255,217,138,.6)}
+#ui{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:7;background:rgba(0,0,0,.72);padding:16px}
+#ui .box{max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:20px 22px;text-align:center}
+#ui h1{margin:.1em 0;font-size:44px;letter-spacing:6px;color:var(--paper);text-shadow:3px 3px 0 var(--blood)}
+#ui h2{margin:.2em 0 .5em;font-size:22px;color:var(--glow)}
+#ui p{line-height:1.6;font-size:15px;margin:.5em 0}
+#ui .btn{display:block;margin:10px auto;width:100%}
+#ui .paper{background:#d9c9a0;color:#2b2016;border:3px solid #5a4630;padding:16px 18px;text-align:left;font-size:17px;line-height:1.7;white-space:pre-wrap;box-shadow:4px 4px 0 #000;transform:rotate(-.6deg)}
+#ui .dim{opacity:.6;font-size:13px}
+.lockrow{display:flex;justify-content:center;gap:10px;margin:14px 0}
+.lockrow div{width:52px}.lockrow button{display:block;width:100%;font:inherit;background:#2a2218;color:var(--paper);border:2px solid #7a6a4a;padding:4px 0;cursor:pointer;font-size:18px}
+.lockrow b{display:block;font-size:32px;padding:6px 0;background:#000;border:2px solid #7a6a4a;margin:4px 0;color:var(--glow)}
+.red{color:#ff6b6b}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div id="quest"></div><div id="items"></div>
+  <div id="menuBtn" class="px">☰</div>
+  <div id="hide"></div><div id="sub"></div>
+</div>
+<div id="banner"></div>
+<div id="touch"><div id="joyHint">แตะค้าง<br>แล้วลาก<br>เพื่อเดิน</div><div id="joyBase"><div id="joyKnob"></div></div><div id="actBtn">ดู</div></div>
+<div id="dlg" class="px"><div id="dname"></div><div id="dtext"></div><div id="dnext">▼</div></div>
+<div id="choices"></div>
+<div id="ui"><div class="box px" id="uibox"></div></div>
+<div id="fade"></div><div id="flash"></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const hash=(x,y,s=0)=>{let h=(x*374761393+y*668265263+s*982451653)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967296};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const TS=16, DX=[0,-1,0,1], DY=[1,0,-1,0]; // dir: 0 down,1 left,2 up,3 right
+const U=['','หนึ่ง','สอง','สาม','สี่','ห้า','หก','เจ็ด','แปด','เก้า'];
+function tn(n){if(n>=100)return'ร้อย';if(n<=0)return'ศูนย์';const u=n%10,t=(n/10)|0;let s='';if(t===1)s='สิบ';else if(t===2)s='ยี่สิบ';else if(t>2)s=U[t]+'สิบ';if(u===1&&t>0)s+='เอ็ด';else s+=U[u];return s}
+
+/* ---------- save ---------- */
+const SAVE_KEY='sonhaep_save_v1';let MEMSAVE=null;
+const Store={
+  get(){try{const s=localStorage.getItem(SAVE_KEY);if(s)return JSON.parse(s)}catch(e){}return MEMSAVE},
+  set(o){MEMSAVE=o;try{localStorage.setItem(SAVE_KEY,JSON.stringify(o))}catch(e){}},
+  clear(){MEMSAVE=null;try{localStorage.removeItem(SAVE_KEY)}catch(e){}}
+};
+
+/* ---------- audio (all synthesised) ---------- */
+const nf=n=>440*Math.pow(2,n/12);
+const A={ctx:null,on:true,mode:'none',tg:{wind:0,rain:0,drone:0,cric:0,hum:0},cur:{wind:0,rain:0,drone:0,cric:0,hum:0},heart:0,tk:0,mi:0,hmi:0,lastH:0,nodes:{}};
+const MOTIF=[3,5,7,5,3,0,3,null,0,3,5,3,0,-2,0,null];
+const PENT=[-12,-9,-7,-4,-2,0,3,5,7,10,12];
+A.init=function(){
+  if(A.ctx)return;
+  try{
+    const C=A.ctx=new(window.AudioContext||window.webkitAudioContext)();
+    A.m=C.createGain();A.m.gain.value=A.on?.85:0;A.m.connect(C.destination);
+    const b=C.createBuffer(1,C.sampleRate*2,C.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;A.nz=b;
+    A.noiseLayer=(f,type,q)=>{const s=C.createBufferSource();s.buffer=b;s.loop=true;const fl=C.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q||1;const g=C.createGain();g.gain.value=0;s.connect(fl);fl.connect(g);g.connect(A.m);s.start();return{g,fl}};
+    A.nodes.wind=A.noiseLayer(450,'bandpass',.7);A.nodes.rain=A.noiseLayer(2600,'highpass',.4);
+    const dg=C.createGain();dg.gain.value=0;const dl=C.createBiquadFilter();dl.type='lowpass';dl.frequency.value=170;
+    [55,55.45,82.6].forEach(f=>{const o=C.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(dl);o.start()});dl.connect(dg);dg.connect(A.m);A.nodes.drone={g:dg};
+    A.fx=C.createDelay(1);A.fx.delayTime.value=.34;const fb=C.createGain();fb.gain.value=.38;A.fx.connect(fb);fb.connect(A.fx);const fo=C.createGain();fo.gain.value=.7;A.fx.connect(fo);fo.connect(A.m);
+    const hg=C.createGain();hg.gain.value=0;const hf=C.createBiquadFilter();hf.type='lowpass';hf.frequency.value=1100;hf.connect(hg);hg.connect(A.m);hg.connect(A.fx);A.nodes.hum={g:hg,f:hf};
+    setInterval(A.tick,125);
+    document.addEventListener('visibilitychange',()=>{if(!A.ctx)return;document.hidden?C.suspend():C.resume()});
+  }catch(e){A.ctx=null}
+};
+A.resume=()=>{if(A.ctx&&A.ctx.state==='suspended')A.ctx.resume()};
+A.toggle=()=>{A.on=!A.on;if(A.m)A.m.gain.value=A.on?.85:0;return A.on};
+A.set=o=>Object.assign(A.tg,{wind:0,rain:0,drone:0,cric:0,hum:0},o);
+A.setMode=m=>{A.mode=m};
+A.tone=(f,d,type='sine',v=.1,dest,att=.01,slide)=>{
+  if(!A.ctx||!A.on)return;const C=A.ctx,t=C.currentTime,o=C.createOscillator(),g=C.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
+  if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(dest||A.m);o.start(t);o.stop(t+d+.05)};
+A.burst=(d,f,type='lowpass',v=.1,q=1,f2)=>{
+  if(!A.ctx||!A.on)return;const C=A.ctx,t=C.currentTime,s=C.createBufferSource();s.buffer=A.nz;const fl=C.createBiquadFilter();fl.type=type;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+d);fl.Q.value=q;
+  const g=C.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl);fl.connect(g);g.connect(A.m);s.start(t,Math.random()*1.5);s.stop(t+d+.05)};
+A.tick=function(){
+  if(!A.ctx||!A.on||A.ctx.state!=='running')return;
+  const C=A.ctx,t=C.currentTime;A.tk++;
+  for(const k of['wind','rain','drone','hum']){A.cur[k]+=(A.tg[k]-A.cur[k])*.12}
+  A.cur.cric+=(A.tg.cric-A.cur.cric)*.1;
+  A.nodes.wind.g.gain.setTargetAtTime(A.cur.wind*(.7+.3*Math.sin(A.tk*.07)),t,.15);
+  A.nodes.wind.fl.frequency.setTargetAtTime(350+250*Math.sin(A.tk*.05),t,.2);
+  A.nodes.rain.g.gain.setTargetAtTime(A.cur.rain*.5,t,.2);
+  A.nodes.drone.g.gain.setTargetAtTime(A.cur.drone*.16,t,.3);
+  A.nodes.hum.g.gain.setTargetAtTime(A.cur.hum*.5,t,.2);
+  if(A.cur.cric>.05&&Math.random()<.25){const f=4300+Math.random()*300;for(let i=0;i<3;i++)setTimeout(()=>A.tone(f,.05,'sine',.012*A.cur.cric*6),i*70)}
+  const m=A.mode,k=A.tk;
+  if(m==='lull'&&k%4===0){const n=MOTIF[A.mi++%16];if(n!==null){A.tone(nf(n),1.6,'sine',.07,A.fx);A.tone(nf(n+12),.7,'triangle',.025,A.fx)}}
+  else if(m==='day'&&k%7===0&&Math.random()<.7){A.tone(nf(PENT[(Math.random()*PENT.length)|0]),1.4,'triangle',.05,A.fx)}
+  else if(m==='sad'&&k%6===0){const n=MOTIF[A.mi++%16];if(n!==null){A.tone(nf(n-12),2.4,'sine',.09,A.fx);if(A.mi%4===0)A.tone(nf(n-24),3,'sine',.07)}}
+  else if(m==='tense'){if(k%52===0)A.tone(41,3.2,'sine',.16);if(Math.random()<.012)A.tone(nf(14+Math.random()*8),1.2,'sine',.03,A.fx)}
+  else if(m==='chase'){if(k%3===0){A.tone(55,.2,'square',.1,null,.005,38)}if(k%3===1){A.burst(.05,6000,'highpass',.04)}if(k%24===0)A.tone(nf(-8),1.6,'sawtooth',.03,A.fx,.3,nf(-6))}
+  else if(m==='hosp'){if(k%13===0)A.tone(880,.09,'sine',.04);if(k%101===0)A.tone(nf(-22),2.5,'sine',.05)}
+  else if(m==='home'&&k%5===0){const n=MOTIF[A.mi++%16];if(n!==null){A.tone(nf(n),2,'triangle',.06,A.fx)}}
+  // heartbeat
+  if(A.heart>.08){const iv=(900-520*A.heart)/125;if(k-A.lastH>=iv){A.lastH=k;const v=.1+.22*A.heart;A.tone(58,.18,'sine',v,null,.005,34);setTimeout(()=>A.tone(52,.2,'sine',v*.8,null,.005,32),170)}}
+  // mother's hum
+  if(A.cur.hum>.03&&k%6===0){const n=MOTIF[A.hmi++%16];if(n!==null){const o=C.createOscillator(),g=C.createGain(),lf=C.createOscillator(),lg=C.createGain();o.type='triangle';o.frequency.value=nf(n-12);lf.frequency.value=5.2;lg.gain.value=4;lf.connect(lg);lg.connect(o.frequency);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.5,t+.12);g.gain.exponentialRampToValueAtTime(.001,t+1.4);o.connect(g);g.connect(A.nodes.hum.f);o.start(t);lf.start(t);o.stop(t+1.5);lf.stop(t+1.5)}}
+};
+const SFX={
+  step(s){s=s||'g';if(s==='w'){A.burst(.06,1300,'bandpass',.07,2);A.tone(95,.06,'sine',.05)}else if(s==='s'){A.burst(.05,2400,'highpass',.06)}else if(s==='h'){A.burst(.05,3000,'highpass',.04);A.tone(300,.03,'square',.012)}else A.burst(.09,700,'lowpass',.07)},
+  run(s){SFX.step(s)},
+  blip(p){A.tone(260+(p||0)*40,.035,'square',.018)},
+  door(){A.tone(120,.35,'sawtooth',.06,null,.02,70);A.burst(.3,500,'bandpass',.08,3,200)},
+  creak(){A.tone(180,.9,'sawtooth',.05,null,.1,260);A.tone(90,.9,'sawtooth',.04,null,.1,140)},
+  pick(){[0,4,7,12].forEach((n,i)=>setTimeout(()=>A.tone(nf(n+3),.6,'triangle',.08,A.fx),i*90))},
+  chime(){[0,7].forEach((n,i)=>setTimeout(()=>A.tone(nf(n+12),1.2,'sine',.06,A.fx),i*140))},
+  save(){[0,5,9].forEach((n,i)=>setTimeout(()=>A.tone(nf(n),.5,'sine',.07,A.fx),i*100))},
+  rustle(){A.burst(.35,2500,'bandpass',.09,1.2,900)},
+  knock(){for(let i=0;i<3;i++)setTimeout(()=>{A.tone(110,.1,'sine',.2,null,.003,70);A.burst(.05,900,'lowpass',.12)},i*190)},
+  thud(){A.tone(70,.3,'sine',.3,null,.003,35);A.burst(.15,400,'lowpass',.2)},
+  scare(){A.burst(1.4,1800,'bandpass',.3,2,5000);A.tone(nf(14),1.2,'sawtooth',.14,null,.01,nf(20));A.tone(nf(15),1.2,'sawtooth',.12,null,.01,nf(21));A.tone(50,1.2,'sine',.3)},
+  death(){A.burst(2,300,'lowpass',.2,1,60);A.tone(nf(-24),2.5,'sawtooth',.14,null,.01,nf(-34))},
+  whisper(){if(!A.ctx||!A.on)return;const C=A.ctx,t=C.currentTime,s=C.createBufferSource();s.buffer=A.nz;const f=C.createBiquadFilter();f.type='bandpass';f.frequency.value=1700+Math.random()*600;f.Q.value=5;const g=C.createGain();g.gain.setValueAtTime(0,t);for(let i=0;i<6;i++)g.gain.linearRampToValueAtTime(i%2?.02:.16,t+.07*(i+1));g.gain.linearRampToValueAtTime(0,t+.6);s.connect(f);f.connect(g);g.connect(A.m);s.start(t,Math.random());s.stop(t+.7)},
+  phone(){for(let i=0;i<4;i++)setTimeout(()=>{A.tone(880,.09,'square',.05);A.tone(1040,.09,'square',.04)},i*140)},
+  scratch(){for(let i=0;i<4;i++)setTimeout(()=>A.burst(.12,2800+i*300,'bandpass',.1,4),i*90)},
+  thunder(){A.burst(2.2,250,'lowpass',.35,1,60)},
+  glass(){for(let i=0;i<6;i++)setTimeout(()=>A.tone(2000+Math.random()*3000,.15,'triangle',.05),i*30)},
+  splash(){A.burst(.5,1200,'bandpass',.12,1,300)},
+  bad(){A.tone(110,.4,'sawtooth',.08,null,.01,80);A.tone(116,.4,'sawtooth',.08,null,.01,84)},
+  good(){[0,4,7,12,16].forEach((n,i)=>setTimeout(()=>A.tone(nf(n),.8,'triangle',.07,A.fx),i*110))}
+};
+
+/* ---------- tiles ---------- */
+const SOLID='#WRT~SBYxFw', OPAQ='#WRTSBYxw';
+const isSolidCh=ch=>SOLID.indexOf(ch)>=0, isOpaq=ch=>OPAQ.indexOf(ch)>=0;
+const SURF={'=':'w','-':'s','h':'h','c':'w','b':'w','p':'g'};
+function mkCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
+function makeTile(ch,v){
+  const cv=mkCanvas(16,16),c=cv.getContext('2d'),cc=ch.charCodeAt(0);
+  const R=(col,x,y,w,h)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
+  const sp=(cols,n)=>{for(let i=0;i<n;i++)R(cols[(hash(i,v,cc)*cols.length)|0],(hash(i,1,v+cc)*16)|0,(hash(i,2,v+cc*3)*16)|0,1,1)};
+  switch(ch){
+    case'.':R('#34562f',0,0,16,16);sp(['#2b4a28','#3f6a39','#4a7541'],16);for(let i=0;i<3;i++)R('#27441f',(hash(i,5,v)*14)|0,(hash(i,6,v)*13)|0,1,2);break;
+    case',':R('#223b27',0,0,16,16);sp(['#1a2e1e','#2f5233','#3b5f3a'],18);for(let i=0;i<4;i++)R('#16281a',(hash(i,5,v)*14)|0,(hash(i,6,v)*13)|0,1,3);break;
+    case'p':R('#7b6244',0,0,16,16);sp(['#6a533a','#8c7452','#5e4a33'],20);break;
+    case'm':R('#4a3a2c',0,0,16,16);sp(['#3a2d22','#5a4836'],16);break;
+    case'g':R('#3b302b',0,0,16,16);sp(['#2c2420','#4b3e37','#222'],14);break;
+    case'=':R('#6b4b30',0,0,16,16);for(let i=0;i<4;i++){R('#4a3320',0,i*4+3,16,1);R('#7d5b3a',0,i*4,16,1)}R('#4a3320',(4+((v*5)%9)),0,1,4);R('#4a3320',(10-v*2),8,1,4);sp(['#5a3d27','#7a5a3a'],6);break;
+    case'-':R('#706c69',0,0,16,16);R('#55524f',0,7,16,1);R('#55524f',7,0,1,16);sp(['#625f5c','#7d7976'],10);break;
+    case'h':R('#a9b4b1',0,0,16,16);R('#8e9b98',0,15,16,1);R('#8e9b98',15,0,1,16);R('#b9c4c1',1,1,6,1);sp(['#9da9a6','#b5c0bd'],6);break;
+    case'c':R('#6e2830',0,0,16,16);sp(['#5a1f26','#85343c','#4a1a20'],18);R('#8a6a3a',0,0,16,1);R('#8a6a3a',0,15,16,1);break;
+    case'r':R('#6c8335',0,0,16,16);for(let i=0;i<9;i++){const x=(hash(i,3,v)*15)|0,y=(hash(i,4,v)*11)|0;R('#98ae48',x,y,1,5);R('#d1c25a',x,y,1,2)}sp(['#566b2a'],8);break;
+    case'b':R('#1b3047',0,0,16,16);for(let i=0;i<4;i++){R('#6e5236',0,i*4,16,3);R('#4a3622',0,i*4+3,16,1)}R('#3a2a1a',0,0,1,16);R('#3a2a1a',15,0,1,16);break;
+    case'W':R('#5a3d27',0,0,16,16);for(let i=0;i<4;i++){R('#3d2818',i*4+3,0,1,16)}R('#74512f',0,0,16,2);R('#2f1e12',0,12,16,4);R('#241608',0,15,16,1);sp(['#4a3220','#6a4a30'],8);break;
+    case'#':R('#8b8173',0,0,16,16);for(let i=0;i<4;i++){R('#5d554b',0,i*4+3,16,1);R('#5d554b',(i%2?4:10),i*4,1,3)}R('#a39989',0,0,16,1);R('#4f4840',0,12,16,4);sp(['#7a7064','#9a9080'],8);break;
+    case'w':R('#c5cfcc',0,0,16,16);R('#9aa7a4',0,11,16,5);R('#6e9a9a',0,10,16,1);R('#dfe7e4',0,0,16,2);sp(['#b8c3c0'],6);break;
+    case'R':R('#7c3b2b',0,0,16,16);for(let i=0;i<6;i++){R('#5e2b20',i*3,0,1,16);R('#a05540',i*3+1,0,1,16)}R('#3d1a13',0,13,16,3);sp(['#6a2f22','#8d4636'],8);break;
+    case'S':R('#5c6058',0,0,16,16);R('#3c403a',0,7,16,1);R('#3c403a',(v*5)%12+2,0,1,7);R('#3c403a',((v+1)*7)%12+2,8,1,8);sp(['#4a4e48','#6c7068'],10);for(let i=0;i<5;i++)R('#3f5a38',(hash(i,8,v)*14)|0,(hash(i,9,v)*14)|0,2,1);R('#2a2d28',0,13,16,3);break;
+    case'T':R('#142218',0,0,16,16);for(let i=0;i<5;i++){const x=(hash(i,1,v)*12)|0,y=(hash(i,2,v)*12)|0;R('#1d3322',x,y,5,4);R('#254029',x+1,y,3,1)}sp(['#0d1710','#1f3524'],10);break;
+    case'B':R('#1d3322',0,0,16,16);for(let i=0;i<3;i++){const x=1+i*5+((v+i)%2);R('#5f8c3a',x,0,3,16);R('#86b455',x,0,1,16);R('#35571f',x+2,0,1,16);for(let j=0;j<3;j++)R('#2b4a1a',x,(j*5+i*2)%16,3,1)}break;
+    case'Y':R('#6a7a2e',0,0,16,16);for(let i=0;i<10;i++){const x=(hash(i,3,v)*15)|0;R('#9aae45',x,0,1,16);R('#d8c964',x,(hash(i,4,v)*6)|0,1,3)}sp(['#4f5f22'],10);R('#3a4818',0,12,16,4);break;
+    case'x':R('#000',0,0,16,16);break;
+    case'F':R('#34562f',0,0,16,16);sp(['#2b4a28'],8);R('#5a4430',1,2,2,12);R('#5a4430',13,2,2,12);R('#7a6244',0,4,16,2);R('#7a6244',0,9,16,2);break;
+    case'~':R('#1b3047',0,0,16,16);sp(['#16283c','#25405c'],14);break;
+    default:R('#f0f',0,0,16,16)
+  }
+  return cv;
+}
+const ATLAS={};
+function tileImg(ch,tx,ty){const a=ATLAS[ch]||(ATLAS[ch]=[0,1,2].map(v=>makeTile(ch,v)));return a[(hash(tx,ty)*3)|0]}
+
+/* ---------- characters ---------- */
+const PAL={
+  bk:{skin:'#e8bd98',hair:'#15110f',top:'#b9c7be',bot:'#3a4a63',shoe:'#1c1c1c',style:'tail'},
+  kid:{skin:'#e8bd98',hair:'#15110f',top:'#e8c35a',bot:'#7a4a3a',shoe:'#3a2a20',style:'braid',kid:1},
+  mom:{skin:'#e0b48e',hair:'#1a1210',top:'#c99aa0',bot:'#4a3a4a',shoe:'#222',style:'bun'},
+  yai:{skin:'#d9b08a',hair:'#d8d8d8',top:'#7a6a8a',bot:'#3a3550',shoe:'#222',style:'bun'},
+  oldman:{skin:'#c9a07a',hair:'#bdbdbd',top:'#6c7a4a',bot:'#4a4030',shoe:'#222',style:'short'},
+  monk:{skin:'#c99a6a',hair:'#c99a6a',top:'#e08a24',bot:'#e08a24',shoe:'#4a3a28',style:'bald'},
+  witch:{skin:'#c9a688',hair:'#cfcfd4',top:'#3b2a3f',bot:'#2a1f2e',shoe:'#222',style:'long'},
+  nurse:{skin:'#eec9a8',hair:'#3a2a20',top:'#e6eeee',bot:'#e6eeee',shoe:'#fff',style:'cap'},
+  aunt:{skin:'#dcae88',hair:'#2a1c18',top:'#b8584a',bot:'#4a4a64',shoe:'#222',style:'bun'},
+  boy:{skin:'#d9aa84',hair:'#1a1410',top:'#4a7aa8',bot:'#5a4a3a',shoe:'#333',style:'short',kid:1},
+  man:{skin:'#c9a07a',hair:'#222',top:'#8a6a4a',bot:'#4a4a4a',shoe:'#222',style:'short'},
+  girl:{skin:'#e8bd98',hair:'#15110f',top:'#d8738a',bot:'#4a5a8a',shoe:'#333',style:'braid',kid:1}
+};
+function drawChar(c,x,y,dir,fr,P){
+  x=Math.round(x);y=Math.round(y);const k=P.kid?1:0,top=y-(k?13:16),bx=x-5;
+  const R=(col,a,b,w,h)=>{c.fillStyle=col;c.fillRect(bx+a,top+b,w,h)};
+  c.fillStyle='rgba(0,0,0,.32)';c.fillRect(bx+1,y-1,8,2);
+  const ly=k?8:11,lh=5,side=dir%2===1;
+  R(P.bot,2,ly,3,lh-(fr===1?1:0));R(P.bot,5,ly,3,lh-(fr===2?1:0));
+  R(P.shoe,2,ly+lh-1-(fr===1?1:0),3,1);R(P.shoe,5,ly+lh-1-(fr===2?1:0),3,1);
+  const ty=k?5:6,th=k?4:5;
+  if(P.style==='cap'||P.top===P.bot){R(P.top,1,ty,8,th+2)}else R(P.top,1,ty,8,th);
+  R('rgba(0,0,0,.18)',1,ty+th-1,8,1);
+  if(!side){R(P.top,0,ty,1,th-1);R(P.top,9,ty,1,th-1);R(P.skin,0,ty+th-1,1,1);R(P.skin,9,ty+th-1,1,1)}else{R(P.top,4,ty,2,th-1);R(P.skin,4,ty+th-1,2,1)}
+  const hc=P.hair,st=P.style;
+  R(P.skin,1,0,8,6);
+  if(dir===2){R(hc,1,0,8,6);if(st==='long'||st==='yai')R(hc,1,6,8,5);if(st==='tail')R(hc,4,6,2,5)}
+  else{
+    if(st!=='bald'){R(hc,1,0,8,2)}
+    if(dir===0){
+      if(st!=='bald'){R(hc,1,2,1,3);R(hc,8,2,1,3)}
+      R('#1a1010',3,3,1,1);R('#1a1010',6,3,1,1);R('#b06a5a',4,5,2,1);
+      if(st==='long'){R(hc,0,2,1,9);R(hc,9,2,1,9)}
+      if(st==='braid'){R(hc,0,3,1,6);R(hc,9,3,1,6);R('#c33',0,9,1,1);R('#c33',9,9,1,1)}
+    }else{
+      const back=dir===1?5:1,ex=dir===1?2:7;
+      if(st!=='bald')R(hc,back,2,4,4);
+      R('#1a1010',ex,3,1,1);
+      if(st==='long')R(hc,back,6,4,5);
+      if(st==='tail'){R(hc,dir===1?8:0,3,2,6)}
+      if(st==='braid')R(hc,dir===1?8:1,3,1,7);
+    }
+  }
+  if(st==='bun'){R(hc,3,-3,4,3)}
+  if(st==='cap'){R('#fff',1,-1,8,2);R('#d33',4,-1,2,2)}
+}
+function drawGhost(c,x,y,t,st){
+  const ch=st==='chase'||st==='found';
+  x=Math.round(x+(ch?Math.sin(t*45)*.9:0));y=Math.round(y+Math.sin(t*2.6)*1.5)-2;
+  c.save();c.globalAlpha=.78+.2*Math.sin(t*9+x);
+  c.fillStyle='rgba(0,0,0,.3)';c.fillRect(x-6,y+3,12,2);
+  for(let i=0;i<20;i++){const w=6+((i*.4)|0)*1;c.fillStyle=i%5===0?'#b9bdc3':'#d6d9dc';c.fillRect(x-(w>>1)-(i>14?1:0),y-20+i,w+(i>14?2:0),1)}
+  for(let i=0;i<7;i++){c.fillStyle='#d6d9dc';const h=((Math.sin(t*3+i*2)+1)*1.8)|0;c.fillRect(x-6+i*2,y,2,1+h)}
+  const sw=Math.sin(t*2)*1.5;
+  c.fillStyle='#aab';if(ch){c.fillRect(x-9,y-17,4,2);c.fillRect(x-12,y-18,4,2);c.fillRect(x+5,y-17,4,2);c.fillRect(x+8,y-18,4,2)}else{c.fillRect(x-7,y-17,2,12);c.fillRect(x+5,y-17,2,12)}
+  c.fillStyle='#0a0a0e';c.fillRect(x-5,y-30,10,22);c.fillRect(x-6,y-28,12,18);
+  for(let i=0;i<5;i++)c.fillRect(x-5+i*2+((sw*i*.3)|0),y-9,2,6+((i*7)%4));
+  c.fillStyle='#cfd2d6';c.fillRect(x-3,y-26,6,6);
+  c.fillStyle='#0a0a0e';c.fillRect(x-3,y-27,6,2);c.fillRect(x-4,y-26,2,5);c.fillRect(x+2,y-26,2,5);
+  if(ch){c.fillStyle='#fff';c.fillRect(x-2,y-24,1,1);c.fillRect(x+1,y-24,1,1);c.fillStyle='#600';c.fillRect(x-1,y-22,2,2)}
+  c.fillStyle='#5a8ab0';const dr=(t*14)%8;c.fillRect(x-3,y+dr-1,1,1);c.fillRect(x+2,y+((dr+4)%8)-1,1,1);
+  c.restore();
+}
+
+/* ---------- props ---------- */
+const PT={
+  tree:{solid:1,d:(R,D,o)=>{R('#3d2a1a',6,6,4,10);R('#2a1c10',6,6,1,10);
+    if(o.k==='dead'){R('#2d221b',7,-8,2,16);R('#2d221b',2,-4,6,1);R('#2d221b',9,-9,6,1);R('#2d221b',2,-9,1,6);R('#2d221b',14,-14,1,6);R('#2d221b',5,-14,1,6);return}
+    D(o.c||'#1f3a24',8,-3,11);D('#2a4a2d',3,2,7);D('#2a4a2d',13,2,7);D('#356038',6,-6,5);D('#16281a',9,4,6)}},
+  bush:{solid:1,hide:1,d:(R,D)=>{D('#1f3d24',8,9,7);D('#2b5230',4,8,5);D('#2b5230',12,8,5);D('#3b6a3a',7,6,3);R('#112816',2,14,12,2)}},
+  jar:{solid:1,hide:1,d:(R)=>{R('#3a2012',3,2,10,3);R('#8a5a36',2,5,12,9);R('#a06a40',3,5,3,8);R('#5a3520',11,5,3,9);R('#2a1810',4,3,8,2);R('#5a3520',3,14,10,1)}},
+  bench:{solid:1,hide:1,d:(R,D,o,w)=>{R('#4a3220',1,10,2,5);R('#4a3220',w-3,10,2,5);R('#7a5a38',0,5,w,5);R('#9a7a50',0,5,w,1);R('#5a4028',0,10,w,1)}},
+  wood:{solid:1,hide:1,d:(R)=>{R('#4a3018',1,5,14,10);for(let j=0;j<3;j++)for(let i=0;i<4;i++){R('#7a5430',1+i*3+(j%2),6+j*3,3,3);R('#b08a58',2+i*3+(j%2),7+j*3,1,1)}}},
+  wardrobe:{solid:1,hide:1,d:(R)=>{R('#5a3a24',1,-8,14,22);R('#6e4a30',1,-8,14,2);R('#3a2414',8,-6,1,19);R('#c9a85a',6,4,1,2);R('#c9a85a',10,4,1,2);R('#2a180c',1,13,14,1)}},
+  bed:{solid:1,hide:0,w:2,d:(R,D,o,w)=>{R('#4a3220',0,2,w,13);R(o.c||'#7a8aa8',1,5,w-2,9);R('#d8d4c8',2,3,7,4);R('#3a2814',0,13,w,2)}},
+  hay:{solid:1,hide:1,d:(R,D)=>{D('#b89a48',8,9,7);D('#cdb25a',6,7,4);R('#8a7230',2,14,12,1);R('#8a7230',5,9,1,4);R('#e0cc7a',9,6,1,3)}},
+  bamb:{solid:1,hide:1,d:(R)=>{for(let i=0;i<5;i++){R('#5f8c3a',2+i*3,-8+(i%2)*3,2,24-(i%2)*3);R('#86b455',2+i*3,-8+(i%2)*3,1,24);R('#2b4a1a',2+i*3,(i*4)%12,2,1)}R('#6aa04a',0,-6,4,1);R('#6aa04a',11,-3,4,1)}},
+  box:{solid:1,d:(R,D,o,w,h)=>{if(o.k==='tall'){R(o.c2||'#5a3d27',0,-8,w,23);R(o.c||'#7a5a38',0,-8,w,2);for(let i=0;i<3;i++)R('#2a1c10',1,-2+i*6,w-2,1);for(let i=0;i<(w/6|0);i++)R('#a08a60',2+i*6,-1,3,4)}
+    else{R(o.c2||'#5a3d27',0,7,w,h*16-9);R(o.c||'#7a5a38',0,3,w,5);R('#2a1c10',0,h*16-2,w,2);R('rgba(255,255,255,.12)',0,3,w,1)}}},
+  sign:{solid:1,d:(R)=>{R('#4a3220',7,4,2,12);R('#8a6a44',2,0,12,8);R('#5a4028',2,0,12,1);R('#3a2814',4,3,8,1);R('#3a2814',4,5,6,1)}},
+  board:{solid:1,d:(R,D,o,w)=>{R('#4a3220',2,2,2,14);R('#4a3220',w-4,2,2,14);R('#6a4a30',0,-6,w,14);R('#d8d0b8',3,-4,5,6);R('#c8b8a0',10,-3,5,7);R('#a89878',w-9,-4,5,5)}},
+  lamp:{solid:1,d:(R)=>{R('#3a2a1a',7,-8,2,24);R('#2a1c10',4,-12,8,2);R('#c98a2a',5,-10,6,6);R('#ffe9a0',6,-9,4,4)}},
+  candle:{solid:0,d:(R)=>{R('#6a5a3a',4,14,8,2);R('#e8e0c0',6,8,4,6);R('#ffd060',7,5,2,3);R('#fff',7,6,1,1)}},
+  shrine:{solid:1,d:(R)=>{R('#6a5a4a',3,10,10,5);R('#8a2a2a',1,0,14,5);R('#c9a040',1,0,14,1);R('#d8c8a0',4,5,8,6);R('#2a1a10',6,6,4,5);R('#d8c8a0',7,11,2,4)}},
+  well:{solid:1,d:(R,D,o)=>{R('#4a3220',1,-10,2,16);R('#4a3220',13,-10,2,16);R('#5a4028',0,-12,16,3);R('#6a6a64',1,6,14,9);R('#7e7e76',1,6,14,2);R('#0a1018',3,8,10,5);R('#8a6a44',7,-8,1,12);if(o.k==='rope')R('#b8a070',7,-8,1,10)}},
+  statue:{solid:1,d:(R,D,o)=>{R('#6a685e',2,12,12,3);R('#7c7a70',4,2,8,11);R('#9a988c',5,3,2,8);if(o.k==='broken'){R('#5a584e',3,13,3,2);R('#6c8a58',10,11,3,2)}else D('#8a887e',8,0,4)}},
+  altar:{solid:1,d:(R,D,o)=>{R('#3a3a34',1,13,14,2);R('#6a685e',1,6,14,8);R('#80806f',1,4,14,3);const k=o.k;
+    if(k==='water')D('#4a9ad0',8,3,2);else if(k==='rice'){R('#d8c040',7,-2,2,6);R('#d8c040',5,0,2,3);R('#d8c040',9,0,2,3)}else if(k==='lotus'){D('#e08aa8',8,2,3);R('#e08aa8',4,2,8,2)}else if(k==='fire'){R('#ff8a20',7,-2,3,6);R('#ffd060',8,0,1,3)}
+    if(o.on)R('rgba(255,230,150,.35)',0,-4,16,10)}},
+  tomb:{solid:1,d:(R,D,o)=>{if(o.k==='rock'){D('#6c6c66',8,9,7);D('#80807a',6,7,3);return}R('#8a8a84',3,2,10,13);R('#a0a09a',3,2,10,2);R('#5a5a54',3,13,10,2);R('#6a6a64',7,5,2,6);R('#6a6a64',5,7,6,2)}},
+  scare:{solid:1,d:(R,D,o)=>{R('#5a4028',7,-4,2,20);R('#5a4028',0,2,16,2);R('#8a7a50',3,4,10,8);R('#6a5a38',4,12,3,3);R('#6a5a38',9,12,3,3);D('#cdb88a',8,-5,4);R('#8a6a30',3,-10,10,2);R('#8a6a30',5,-13,6,3);R(o.c||'#c33',12,3,3,8);R('#222',6,-5,1,1);R('#222',9,-5,1,1)}},
+  flat:{solid:0,flat:1,d:(R,D,o,w,h)=>{R(o.c||'rgba(0,0,0,.25)',0,0,w,h*16);if(o.k==='rug'){R('rgba(255,255,255,.12)',1,1,w-2,1);R('rgba(255,255,255,.12)',1,h*16-2,w-2,1)}}},
+  wmark:{solid:0,d:(R,D,o,w,h)=>{for(let i=0;i<w/3;i++){const x=2+i*3;R('#120c0a',x,-8+(i%3),1,10);R('#120c0a',x+1,-7+(i%2),1,8)}for(let i=0;i<w/6;i++)R('#120c0a',1+i*6,-4,7,1)}},
+  pic:{solid:0,d:(R,D,o)=>{if(o.k==='window'){R('#4a3220',1,-8,14,14);R(o.c||'#1a2236',2,-7,12,12);R('#4a3220',7,-7,2,12);R('rgba(255,255,255,.12)',3,-6,3,5)}
+    else if(o.k==='clock'){D('#4a3220',8,-3,6);D('#d8d0b8',8,-3,5);R('#222',8,-6,1,4);R('#222',8,-3,3,1)}
+    else{R('#4a3220',2,-7,12,12);R('#8a8a7a',3,-6,10,10);R('#6a6a5c',5,-4,6,3);R('#6a6a5c',4,0,8,4)}}},
+  sewing:{solid:1,d:(R)=>{R('#3a2a1a',0,7,16,8);R('#5a4a30',0,7,16,1);R('#2a2a30',3,1,10,6);R('#8a8a90',3,1,4,2);R('#c33',11,2,2,2);R('#d8d8d8',7,6,1,2)}},
+  phone:{solid:1,d:(R)=>{R('#4a3a2a',0,7,16,8);R('#5a4a38',0,7,16,1);R('#1a1a1a',3,3,10,5);R('#c22',11,4,2,1);R('#3a3a3a',5,1,6,2)}},
+  mirror:{solid:1,d:(R)=>{R('#4a3a28',3,-10,10,24);R('#9ab0b8',4,-9,8,22);R('#c8dce0',5,-8,2,14);R('#6a8088',4,8,8,5)}},
+  stupa:{solid:1,d:(R)=>{R('#b8b4a4',3,18,26,14);R('#a09c8c',6,8,20,10);R('#8a8678',10,0,12,8);R('#b8b4a4',14,-12,4,12);R('#6c8a58',4,26,6,3);R('#6c8a58',20,10,5,2)}},
+  gate:{solid:1,d:(R,D,o,w)=>{R('#6a5a4a',0,-8,3,24);R('#6a5a4a',w-3,-8,3,24);R('#3a2a1a',0,-10,w,3);if(!o.open){R('#7a7a7a',3,5,w-6,1);R('#7a7a7a',3,8,w-6,1);R('#c9a030',(w>>1)-2,4,4,5)}}},
+  cat:{solid:0,d:(R)=>{R('#202020',5,9,6,5);R('#202020',9,6,4,4);R('#202020',9,4,1,2);R('#202020',12,4,1,2);R('#e8e840',10,7,1,1);R('#202020',3,12,3,1)}},
+  stove:{solid:1,d:(R)=>{R('#4a4036',0,6,16,9);R('#1a1410',3,1,10,6);R('#ff7020',6,11,4,3);R('#2a2420',0,6,16,1)}},
+  door:{solid:0,d:(R)=>{R('#2a1810',0,-10,16,26);R('#4a2f1c',1,-9,14,24);R('#3a2414',1,-9,14,2);R('#c9a85a',11,4,2,2)}},
+  item:{solid:0,d:(R,D,o)=>{R('rgba(0,0,0,.3)',4,12,8,2);R(o.c||'#ffd98a',5,6,6,6);R('#fff',6,7,2,2);R('rgba(0,0,0,.25)',5,11,6,1)}},
+  rice:{solid:0,d:(R)=>{R('#7a8a3a',7,6,1,10);R('#d8b838',5,2,2,5);R('#e8cc48',7,0,2,6);R('#d8b838',9,3,2,4)}}
+};
+const SPR={};
+function propSprite(o){
+  const key=o.type+'|'+(o.c||'')+'|'+(o.c2||'')+'|'+(o.k||'')+'|'+(o.on?1:0)+'|'+(o.open?1:0)+'|'+o.w+'x'+o.h;
+  if(SPR[key])return SPR[key];
+  const w=o.w*16,h=o.h*16,cv=mkCanvas(w+16,h+32),c=cv.getContext('2d');c.translate(8,24);
+  const R=(col,x,y,ww,hh)=>{c.fillStyle=col;c.fillRect(x,y,ww,hh)};
+  const D=(col,cx,cy,r)=>{c.fillStyle=col;r=Math.round(r);for(let dy=-r;dy<=r;dy++){const hw=Math.round(Math.sqrt(r*r-dy*dy));c.fillRect(cx-hw,cy+dy,hw*2+1,1)}};
+  PT[o.type].d(R,D,o,w,h);
+  return SPR[key]=cv;
+}
+
+/* ---------- scenes (120x80 pixel art) ---------- */
+const SCW=120,SCH=80;
+const rect=(c,col,x,y,w,h)=>{c.fillStyle=col;c.fillRect(x|0,y|0,w|0,h|0)};
+const disc=(c,col,cx,cy,r)=>{c.fillStyle=col;r=Math.round(r);for(let dy=-r;dy<=r;dy++){const hw=Math.round(Math.sqrt(r*r-dy*dy));c.fillRect((cx-hw)|0,(cy+dy)|0,hw*2+1,1)}};
+const glow=(c,x,y,r,rgb,a)=>{const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${rgb},${a})`);g.addColorStop(1,`rgba(${rgb},0)`);c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)};
+const vgrad=(c,y0,y1,c0,c1)=>{const g=c.createLinearGradient(0,y0,0,y1);g.addColorStop(0,c0);g.addColorStop(1,c1);c.fillStyle=g;c.fillRect(0,y0,SCW,y1-y0)};
+const stars=(c,n,seed)=>{for(let i=0;i<n;i++){const a=hash(i,seed,3);rect(c,a>.9?'#fff':'#8a90b0',hash(i,1,seed)*SCW,hash(i,2,seed)*40,1,1)}};
+const SCN={
+  title(c,t){vgrad(c,0,60,'#07081a','#3a2a48');stars(c,50,4);glow(c,88,18,30,'200,210,170',.35);disc(c,'#dfe2c4',88,18,8);disc(c,'#c4c8aa',85,16,2);
+    disc(c,'#171a2a',10,64,36);disc(c,'#10131f',70,70,44);disc(c,'#0c0e18',118,66,30);
+    for(let i=0;i<60;i++){const x=(i*7)%SCW;rect(c,'#1c2a22',x,58+(i%5),1,6)}
+    rect(c,'#0a0b12',0,62,SCW,18);for(let i=0;i<40;i++)rect(c,'#243a2a',(i*3)%SCW,62+hash(i,2,1)*14,1,3);
+    rect(c,'#06060c',18,40,26,3);rect(c,'#06060c',20,43,22,12);for(let x of[21,40])rect(c,'#06060c',x,55,2,10);rect(c,'#06060c',16,38,30,2);
+    rect(c,'#ffbe5a',28,46,5,5);glow(c,30,48,22,'255,180,80',.3+.06*Math.sin(t*7));
+    for(let i=0;i<10;i++){const a=t*.6+i*2.1;rect(c,'#d8e070',(20+i*9+Math.sin(a)*6)|0,(54+Math.cos(a*1.3)*8+i%3*3)|0,1,1)}},
+  lamp(c,t){rect(c,'#0b0b18',0,0,SCW,SCH);rect(c,'#2a1c16',0,56,SCW,24);rect(c,'#34261e',0,56,SCW,1);
+    rect(c,'#1a2036',80,8,26,30);rect(c,'#3a2a1e',79,7,28,2);rect(c,'#3a2a1e',79,37,28,2);rect(c,'#3a2a1e',92,7,2,32);disc(c,'#d8dcc0',99,18,4);
+    const f=.3+.07*Math.sin(t*9)+.03*Math.sin(t*23);glow(c,46,36,52,'255,170,70',f);
+    rect(c,'#3a2a1a',56,44,26,12);rect(c,'#2a2a30',60,38,14,8);rect(c,'#8a8a90',60,38,5,3);rect(c,'#7a1a1a',70,40,2,2);rect(c,'#4a3220',58,56,3,10);rect(c,'#4a3220',78,56,3,10);
+    rect(c,'#6a4a55',34,34,20,26);rect(c,'#5a3a45',34,52,24,8);disc(c,'#e0b090',44,28,6);rect(c,'#1a1210',38,22,13,6);rect(c,'#1a1210',37,25,3,8);disc(c,'#1a1210',44,21,3);
+    rect(c,'#d9c070',22,48,28,8);disc(c,'#e8bd98',22,50,5);rect(c,'#15110f',17,46,8,4);rect(c,'#15110f',17,50,2,6);rect(c,'#a05a3a',30,56,14,3);
+    rect(c,'#c99aa0',48,38,10,5);rect(c,'#e0b090',56,40,3,3);
+    rect(c,'#e8dfae',14,22,3,10);rect(c,'#ffd060',14,19,3,3);glow(c,15,20,14,'255,200,100',.25+f*.3);
+    for(let i=0;i<8;i++){const a=t*.4+i*1.7;rect(c,'rgba(255,220,150,.5)',(20+i*12+Math.sin(a)*5)|0,(20+((i*13+t*4)%30))|0,1,1)}},
+  path(c,t){vgrad(c,0,50,'#2a2040','#d0703a');disc(c,'#ffb870',92,46,10);rect(c,'#1a1424',0,50,SCW,30);rect(c,'#3a2a2a',0,58,SCW,10);rect(c,'#2a1e1e',0,60,SCW,1);
+    for(const x of[8,30,104])rect(c,'#0e0a14',x,20,3,34),disc(c,'#0e0a14',x+1,20,9);
+    rect(c,'#120e1a',96,44,6,12);disc(c,'#120e1a',99,43,3);disc(c,'#120e1a',99,40,2);rect(c,'#120e1a',96,56,2,3);rect(c,'#120e1a',100,56,2,3);rect(c,'rgba(0,0,0,.25)',70,58,26,2);
+    rect(c,'#e8c35a',20,44,12,14);rect(c,'#1a1410',20,36,12,8);rect(c,'#e8bd98',22,44,8,2);rect(c,'#1a1410',18,40,2,12);rect(c,'#1a1410',32,40,2,12);rect(c,'#e8bd98',24,46,4,3);rect(c,'#7a4a3a',22,58,4,6);rect(c,'#7a4a3a',27,58,4,6);
+    for(let i=0;i<14;i++)rect(c,'#8a6a8a',(i*9+t*6)%SCW,12+i%4*5,2,1)},
+  bike(c,t){rect(c,'#020204',0,0,SCW,SCH);stars(c,20,9);
+    c.fillStyle='#0c0c12';c.beginPath();c.moveTo(0,80);c.lineTo(52,36);c.lineTo(68,36);c.lineTo(120,80);c.fill();
+    for(let i=0;i<9;i++){const p=((i/9+t*.55)%1),y=36+p*p*44,w=1+p*4;rect(c,'#c8c090',60-w/2,y,w,2+p*5)}
+    const g=c.createLinearGradient(60,80,60,34);g.addColorStop(0,'rgba(255,240,180,.55)');g.addColorStop(1,'rgba(255,240,180,0)');c.fillStyle=g;c.beginPath();c.moveTo(38,80);c.lineTo(82,80);c.lineTo(66,34);c.lineTo(54,34);c.fill();
+    const k=Math.max(0,(t-2.2)*1.6);rect(c,'#c8ccd8',57-k*0,32,5+k*2,10+k*8);disc(c,'#c8ccd8',59.5,30,2+k);rect(c,'#0a0a12',57,28,5+k*2,3);
+    for(let i=0;i<5;i++)rect(c,'#0c1410',i*30+((t*20)%30)-10,26,4,10)},
+  wardrobe(c,t){rect(c,'#150b07',0,0,SCW,SCH);for(let x=0;x<SCW;x+=6)rect(c,'#1c100a',x,0,1,SCH);
+    rect(c,'#0a0504',54,0,12,SCH);c.save();c.beginPath();c.rect(58,0,4,SCH);c.clip();rect(c,'#6a2a1c',58,0,4,SCH);glow(c,60,40,30,'255,120,60',.4);
+    const sw=Math.sin(t*2.1)*8;rect(c,'#0a0304',54+sw,6,20,74);disc(c,'#0a0304',64+sw,8,6);rect(c,'#1a0808',56-sw*.5,50,10,30);disc(c,'#1a0808',61-sw*.5,48,4);c.restore();
+    rect(c,'#0a0504',56,60,1,2);rect(c,'rgba(255,255,255,.04)',0,0,SCW,SCH)},
+  ghostface(c,t){rect(c,'#030204',0,0,SCW,SCH);const j=Math.sin(t*60)*1.2,y=Math.sin(t*3)*2;
+    glow(c,60,40,50,'160,0,0',.3);
+    rect(c,'#0a0a0e',34+j,0,52,80);for(let i=0;i<14;i++)rect(c,'#0a0a0e',34+i*4+j,60+((i*7)%14),2,20);
+    c.fillStyle='#c9ccd0';c.beginPath();c.ellipse(60+j,40+y,15,20,0,0,7);c.fill();
+    c.fillStyle='#0a0a0e';c.beginPath();c.ellipse(60+j,22+y,17,9,0,0,7);c.fill();rect(c,'#0a0a0e',44+j,22+y,6,28);rect(c,'#0a0a0e',70+j,22+y,6,28);
+    c.beginPath();c.ellipse(53+j,38+y,4,6,0,0,7);c.ellipse(67+j,38+y,4,6,0,0,7);c.fill();rect(c,'#fff',53+j,37+y,1,1);rect(c,'#fff',67+j,37+y,1,1);
+    c.fillStyle='#200';c.beginPath();c.ellipse(60+j,52+y,5,2+Math.abs(Math.sin(t*5))*4,0,0,7);c.fill();
+    for(let i=0;i<5;i++)rect(c,'#2a4a6a',50+i*5+j,60+((t*30+i*9)%16),1,2)},
+  ritual(c,t){rect(c,'#07060a',0,0,SCW,SCH);rect(c,'#1c140e',0,46,SCW,34);for(let i=0;i<8;i++)rect(c,'#120c08',0,48+i*4,SCW,1);
+    disc(c,'#120e14',60,28,10);rect(c,'#120e14',48,30,24,18);rect(c,'#cfcfd4',54,22,3,10);rect(c,'#cfcfd4',63,22,3,10);disc(c,'#c9a688',60,26,4);
+    const pts=[[34,56],[86,56],[40,72],[80,72]];pts.forEach(([x,y],i)=>{rect(c,'#e8dfc0',x,y-6,3,6);const f=.35+.1*Math.sin(t*9+i*2);glow(c,x+1,y-8,20,'255,170,70',f);rect(c,'#ffd060',x,y-9+(i%2),3,3);rect(c,'#fff',x+1,y-8,1,1)});
+    disc(c,'#3a2a1a',60,62,9);rect(c,'#4a3622',51,62,18,3);glow(c,60,60,26,'255,200,120',.2);
+    const a=Math.sin(t*1.5)*.5;c.strokeStyle='#d02a2a';c.lineWidth=1;c.beginPath();c.moveTo(60,58);c.quadraticCurveTo(70+a*8,40,96+a*10,22);c.stroke();rect(c,'#ff6a4a',95+a*10,21,2,2);
+    for(let i=0;i<10;i++){const p=(t*.3+i*.1)%1;rect(c,'rgba(200,200,210,.35)',(60+Math.sin(p*9+i)*10)|0,(56-p*40)|0,1,1)}},
+  wall(c,t,n){n=n||0;rect(c,'#1e1b18',0,0,SCW,SCH);for(let i=0;i<60;i++)rect(c,'#26231f',hash(i,1,2)*SCW,hash(i,2,2)*SCH,6,1);
+    glow(c,30,60,46,'255,150,60',.22+.04*Math.sin(t*8));rect(c,'#2a2218',0,66,SCW,14);
+    for(let g=0;g<n*5;g++){const x=6+(g%14)*8,y=8+((g/14)|0)*12;for(let i=0;i<4;i++)rect(c,'#0c0a08',x+i*1.6,y,1,8);rect(c,'#0c0a08',x-1,y+4,7,1)}
+    rect(c,'#8a8070',92,60,3,7);rect(c,'#c8c0b0',91,58,5,3)},
+  hug(c,t){vgrad(c,0,80,'#06070c','#14121a');for(let i=0;i<4;i++){c.fillStyle='rgba(150,170,200,.1)';c.beginPath();c.moveTo(20+i*26,0);c.lineTo(32+i*26,0);c.lineTo(48+i*26,80);c.lineTo(10+i*26,80);c.fill()}
+    rect(c,'#0e0b0a',0,0,SCW,5);for(let i=0;i<6;i++)rect(c,'#0e0b0a',i*22+5,0,3,9+(i%3)*5);
+    rect(c,'#1a1410',0,58,SCW,22);glow(c,60,50,40,'150,170,200',.16);
+    rect(c,'#3a3050',46,40,28,26);rect(c,'#2a2238',44,58,32,8);disc(c,'#c9a688',60,34,7);disc(c,'#d4d4d4',60,30,6);rect(c,'#d4d4d4',53,32,3,14);rect(c,'#d4d4d4',65,32,3,14);disc(c,'#d4d4d4',60,24,3);
+    rect(c,'#b9c7be',50,48,22,9);disc(c,'#e8bd98',49,52,4);rect(c,'#15110f',44,49,6,3);rect(c,'#15110f',44,52,2,6);rect(c,'#3a4a63',70,54,10,4);
+    rect(c,'#c9a688',66,44,6,4);rect(c,'#c9a688',50,44,6,4);
+    for(let i=0;i<12;i++){const a=t*.35+i*1.9;rect(c,'rgba(200,215,240,.5)',(20+i*8+Math.sin(a)*4)|0,(8+((i*17+t*5)%60))|0,1,1)}}
+};
+
+/* ---------- core state ---------- */
+const cv=$('c'),cx=cv.getContext('2d');
+const buf=mkCanvas(160,100),bx=buf.getContext('2d'),lightC=mkCanvas(160,100),lx=lightC.getContext('2d');
+let W=160,H=100,S=3,DPR=1;
+function resize(){
+  const vw=innerWidth,vh=innerHeight;DPR=Math.min(window.devicePixelRatio||1,3);
+  S=clamp(Math.floor(Math.min(vw,vh)/120),2,6);W=Math.ceil(vw/S);H=Math.ceil(vh/S);
+  buf.width=lightC.width=W;buf.height=lightC.height=H;
+  cv.width=Math.round(W*S*DPR);cv.height=Math.round(H*S*DPR);cv.style.width=W*S+'px';cv.style.height=H*S+'px';
+}
+addEventListener('resize',resize);
+const F={};
+const G={map:null,mapId:'',p:{x:0,y:0,dir:0,fr:0,an:0,stepT:0},items:[],quest:'',busy:false,mode:'title',hid:null,hc:0,ht:0,ghost:null,scene:null,sceneT:0,sceneN:0,t:0,grace:0,play:0,cam:{x:0,y:0},dead:false,shake:0,noise:0,menu:false,ui:false,target:null,dlgOpen:false,kid:false,lastName:'',cheer:0};
+const ITEMS={
+  photo:['รูปถ่ายแม่','🖼️'],diary:['สมุดบันทึก','📔'],lantern:['ตะเกียงน้ำมัน','🏮'],rustkey:['กุญแจสนิม','🗝️'],
+  candle:['เทียนไขที่ไม่เคยจุด','🕯️'],rice:['รวงข้าวทอง','🌾'],water:['น้ำจากบ่อเก่า','💧'],thread:['ด้ายแดง','🧵'],
+  rope:['เชือกป่าน','🪢'],bucket:['ถังสังกะสี','🪣'],bottle:['ขวดแก้วใส','🍶'],charm:['ตะกรุดเชือกแดง','📿'],
+  m1:['ภาพวาดชิ้นที่ 1','🖼️'],lamp2:['ตะเกียงยายสร้อย','🪔']
+};
+const MAPS={};
+function defMap(id,o){MAPS[id]=o}
+let JOURNAL=()=>'';
+
+/* ---------- input ---------- */
+const keys={};let joy=null,CH=null,typing=null;
+const isTouch=('ontouchstart' in window)||(matchMedia&&matchMedia('(pointer:coarse)').matches);
+addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if([' ','enter','e','arrowup','arrowdown','w','s'].includes(k)&&e.target===document.body)e.preventDefault();
+  if(CH){if(['w','arrowup'].includes(k)){CH.sel=(CH.sel+CH.n-1)%CH.n;markSel()}else if(['s','arrowdown'].includes(k)){CH.sel=(CH.sel+1)%CH.n;markSel()}else if(k>='1'&&k<=String(CH.n)){pick(+k-1)}}
+  if(!e.repeat){if([' ','enter','e'].includes(k))pressAct();if(k==='escape'||k==='p')toggleMenu()}
+  keys[k]=true;
+});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;joy=null;$('joyBase').style.display='none'});
+const joyBase=$('joyBase'),joyKnob=$('joyKnob');
+document.addEventListener('pointerdown',e=>{
+  A.init();A.resume();
+  if(e.pointerType==='mouse')return;
+  if(typing||CH)return;
+  if(e.target.closest('#menuBtn,#actBtn,#ui,#dlg,#choices'))return;
+  if(G.mode!=='play'||joy)return;
+  joy={id:e.pointerId,x0:e.clientX,y0:e.clientY,x:0,y:0};joyBase.style.display='block';joyBase.style.left=e.clientX+'px';joyBase.style.top=e.clientY+'px';joyKnob.style.transform='translate(0,0)';
+});
+document.addEventListener('pointermove',e=>{if(!joy||e.pointerId!==joy.id)return;let dx=e.clientX-joy.x0,dy=e.clientY-joy.y0;const m=Math.hypot(dx,dy),R=46;if(m>R){dx=dx/m*R;dy=dy/m*R}joy.x=dx/R;joy.y=dy/R;joyKnob.style.transform=`translate(${dx}px,${dy}px)`});
+const joyEnd=e=>{if(joy&&e.pointerId===joy.id){joy=null;joyBase.style.display='none'}};
+document.addEventListener('pointerup',joyEnd);document.addEventListener('pointercancel',joyEnd);
+$('actBtn').addEventListener('pointerdown',e=>{e.preventDefault();pressAct()});
+$('menuBtn').addEventListener('pointerdown',e=>{e.preventDefault();toggleMenu()});
+$('dlg').addEventListener('pointerdown',e=>{e.preventDefault();pressAct()});
+function pressAct(){
+  A.init();A.resume();
+  if(G.ui||G.menu)return;
+  if(CH){pick(CH.sel);return}
+  if(typing){if(!typing.done){typing.i=typing.full.length;return}const r=typing.res;typing=null;$('dnext').style.visibility='hidden';r();return}
+  if(G.busy||G.mode!=='play'||G.dead)return;
+  if(G.hid){unhide();return}
+  if(G.target)interact(G.target);
+}
+
+/* ---------- dialogue ---------- */
+const dlg=$('dlg'),dname=$('dname'),dtext=$('dtext');
+function say(name,text){return new Promise(res=>{G.dlgOpen=true;dlg.style.display='block';dname.textContent=name||'';dname.style.display=name?'block':'none';dtext.style.fontStyle=name?'normal':'italic';dtext.style.color=name?'':'#c9c2d8';dtext.textContent='';$('dnext').style.visibility='hidden';typing={full:text,i:0,res,done:false,last:0}})}
+function hideDlg(){dlg.style.display='none';G.dlgOpen=false}
+async function D(...lines){for(const l of lines){const i=l.indexOf('|');await say(i>0?l.slice(0,i):'',i>0?l.slice(i+1):l)}hideDlg()}
+function tickTyping(dt){
+  if(!typing||typing.done)return;
+  typing.i+=dt*38;const n=Math.min(typing.full.length,Math.floor(typing.i));
+  if(n!==typing.last){if(n%2===0&&typing.full[n-1]!==' ')SFX.blip(n%3);typing.last=n;dtext.textContent=typing.full.slice(0,n)}
+  if(n>=typing.full.length){typing.done=true;dtext.textContent=typing.full;$('dnext').style.visibility='visible'}
+}
+function markSel(){[...$('choices').children].forEach((b,i)=>b.classList.toggle('sel',i===CH.sel))}
+function pick(i){const r=CH.res;CH=null;$('choices').style.display='none';hideDlg();r(i)}
+function ask(q,opts){return new Promise(res=>{
+  if(q){G.dlgOpen=true;dlg.style.display='block';dname.style.display='none';dtext.style.fontStyle='italic';dtext.style.color='#c9c2d8';dtext.textContent=q;$('dnext').style.visibility='hidden'}
+  const ch=$('choices');ch.innerHTML='';opts.forEach((o,i)=>{const b=document.createElement('button');b.className='px';b.textContent=(i+1)+'. '+o;b.onclick=ev=>{ev.stopPropagation();pick(i)};ch.appendChild(b)});
+  ch.style.display='flex';CH={n:opts.length,sel:0,res};markSel();
+})}
+
+/* ---------- overlays ---------- */
+function uiShow(html){$('ui').style.background='';G.ui=true;$('uibox').innerHTML=html;$('ui').style.display='flex'}
+function uiHide(){G.ui=false;$('ui').style.display='none'}
+function note(title,body){return new Promise(res=>{uiShow(`<h2>${title}</h2><div class="paper">${body}</div><button class="btn px" id="uok">ปิด</button>`);$('uok').onclick=()=>{uiHide();res()};SFX.chime()})}
+function codeLock(len,ans,title){return new Promise(res=>{
+  const v=Array(len).fill(0);
+  const draw=()=>{uiShow(`<h2>${title||'กุญแจรหัส'}</h2><p class="dim">กดลูกศรเพื่อหมุนตัวเลข</p><div class="lockrow">${v.map((d,i)=>`<div><button data-u="${i}">▲</button><b>${d}</b><button data-d="${i}">▼</button></div>`).join('')}</div><button class="btn px" id="lgo">ลองเปิด</button><button class="btn px" id="lno">ปิด</button>`);
+    $('uibox').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{v[+b.dataset.u]=(v[+b.dataset.u]+1)%10;SFX.blip(2);draw()});
+    $('uibox').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{v[+b.dataset.d]=(v[+b.dataset.d]+9)%10;SFX.blip(1);draw()});
+    $('lgo').onclick=()=>{const ok=v.join('')===ans;uiHide();SFX[ok?'good':'bad']();res(ok)};$('lno').onclick=()=>{uiHide();res(null)}};draw()})}
+function toggleMenu(){
+  if(G.mode!=='play'||G.busy||G.dead||typing||CH)return;
+  if(G.menu){G.menu=false;uiHide();return}
+  G.menu=true;menuUI();
+}
+function menuUI(){
+  uiShow(`<h2>เมนู</h2><button class="btn px" id="m1">เล่นต่อ</button><button class="btn px" id="m2">💾 บันทึกเกม</button><button class="btn px" id="m3">📔 สมุดบันทึกและกระเป๋า</button><button class="btn px" id="m4">เสียง: ${A.on?'เปิด':'ปิด'}</button><button class="btn px" id="m5">กลับหน้าแรก</button><p class="dim">เดิน: WASD / ลูกศร · ดู: เว้นวรรค · วิ่ง: Shift<br>ผีจะไล่เมื่อมองเห็น — หาที่ซ่อนแล้วนับเลขรอ</p>`);
+  $('m1').onclick=()=>{G.menu=false;uiHide()};
+  $('m2').onclick=()=>{saveGame();$('m2').textContent='✓ บันทึกแล้ว';SFX.save()};
+  $('m3').onclick=()=>{uiShow(`<h2>สมุดบันทึก</h2><div class="paper">${JOURNAL()}</div><button class="btn px" id="jb">กลับ</button>`);$('jb').onclick=menuUI};
+  $('m4').onclick=()=>{A.init();A.toggle();menuUI()};
+  $('m5').onclick=()=>{G.menu=false;uiHide();toTitle()};
+}
+
+/* ---------- hud / fx ---------- */
+function setQuest(t){G.quest=t;$('quest').textContent=t?'◆ '+t:'';$('quest').style.display=t?'block':'none'}
+function refreshItems(){$('items').innerHTML=G.items.filter(i=>ITEMS[i]).map(i=>`<span title="${ITEMS[i][0]}">${ITEMS[i][1]}</span>`).join('')}
+const has=i=>G.items.includes(i);
+function give(i,quiet){if(!has(i)){G.items.push(i);refreshItems()}if(!quiet){SFX.pick();banner('ได้รับ: '+ITEMS[i][0],'',2200)}}
+function take(i){G.items=G.items.filter(x=>x!==i);refreshItems()}
+function quest(t){setQuest(t);SFX.chime()}
+async function fade(to,ms){const f=$('fade');f.style.transition=`opacity ${ms||600}ms`;f.style.opacity=to;await sleep(ms||600)}
+function flash(ms){const f=$('flash');f.style.transition='none';f.style.opacity=.9;requestAnimationFrame(()=>{f.style.transition=`opacity ${ms||300}ms`;f.style.opacity=0})}
+function shake(s){G.shake=s||.5}
+let bannerT=0;
+function banner(t,sub,ms){const b=$('banner');b.innerHTML=t+(sub?`<small>${sub}</small>`:'');b.style.opacity=1;clearTimeout(bannerT);bannerT=setTimeout(()=>b.style.opacity=0,ms||3200)}
+let subT=0;
+function subtitle(t,ms){const s=$('sub');s.textContent=t;s.style.opacity=1;clearTimeout(subT);subT=setTimeout(()=>s.style.opacity=0,ms||1200)}
+function showScene(n,arg){G.scene=n;G.sceneT=0;G.sceneN=arg||0}
+function hideScene(){G.scene=null}
+const wait=sleep;
+
+/* ---------- save / load ---------- */
+function saveGame(){
+  if(!G.map||G.mode!=='play')return;
+  Store.set({v:1,map:G.mapId,x:G.p.x,y:G.p.y,dir:G.p.dir,F:Object.assign({},F),items:G.items.slice(),quest:G.quest,play:G.play,ts:Date.now()});
+}
+const autosave=saveGame;
+async function loadGame(){
+  const s=Store.get();if(!s||!MAPS[s.map])return false;
+  for(const k in F)delete F[k];Object.assign(F,s.F);G.items=s.items||[];refreshItems();setQuest(s.quest);G.play=s.play||0;
+  await enterMap(s.map,s.x,s.y,s.dir,{load:true,px:true});return true;
+}
+
+/* ---------- map building ---------- */
+const tp=(x,y)=>[x*16+8,y*16+14];
+class MB{
+  constructor(m){this.m=m}
+  fill(ch){for(let y=0;y<this.m.h;y++)this.m.t[y]=Array(this.m.w).fill(ch)}
+  set(x,y,ch){if(this.m.t[y]&&x>=0&&x<this.m.w)this.m.t[y][x]=ch}
+  rect(x,y,w,h,ch){for(let j=0;j<h;j++)for(let i=0;i<w;i++)this.set(x+i,y+j,ch)}
+  border(ch,n){n=n||1;for(let i=0;i<n;i++){this.rect(i,i,this.m.w-2*i,1,ch);this.rect(i,this.m.h-1-i,this.m.w-2*i,1,ch);this.rect(i,i,1,this.m.h-2*i,ch);this.rect(this.m.w-1-i,i,1,this.m.h-2*i,ch)}}
+  room(x,y,w,h,floor,wall){this.rect(x,y,w,h,wall||'W');this.rect(x+1,y+2,w-2,h-3,floor)}
+  o(type,x,y,opt){const d=PT[type];const p=Object.assign({type,x,y,w:d.w||1,h:d.h||1,solid:d.solid,hide:d.hide,flat:d.flat},opt||{});p.id=p.id||type+'_'+x+'_'+y;this.m.props.push(p);return p}
+  look(type,x,y,text,opt){return this.o(type,x,y,Object.assign({act:()=>D(...[].concat(text))},opt))}
+  npc(id,x,y,opt){const[px,py]=tp(x,y);const n=Object.assign({id,x:px,y:py,dir:0,fr:0,pal:PAL.man,t:Math.random()*5},opt||{});this.m.npcs.push(n);return n}
+  exit(x,y,w,h,to,tx,ty,dir,lock){this.m.exits.push({x,y,w,h,to,tx,ty,dir:dir||0,lock})}
+  trig(x,y,w,h,once,fn){this.m.trigs.push({x,y,w,h,once,fn})}
+  light(x,y,r,rgb){this.m.lights.push({x:x*16+8,y:y*16+8,r,rgb:rgb||'255,200,120'})}
+  ghost(d){this.m.ghostDef=d}
+}
+function rebuildBlk(m){m.blk=new Uint8Array(m.w*m.h);for(const o of m.props){if(!o.solid||(o.show&&!o.show()))continue;for(let j=0;j<o.h;j++)for(let i=0;i<o.w;i++){const x=o.x+i,y=o.y+j;if(x>=0&&y>=0&&x<m.w&&y<m.h)m.blk[y*m.w+x]=1}}}
+function buildMap(id){
+  const d=MAPS[id],m={id,def:d,w:d.w,h:d.h,t:[],props:[],npcs:[],exits:[],trigs:[],lights:[],ghostDef:null};
+  Object.assign(m,{dark:d.dark||0,tint:d.tint,wash:d.wash,rain:d.rain,fog:d.fog,ff:d.ff,plight:d.plight,music:d.music,amb:d.amb},d.cfg?d.cfg():{});
+  const mb=new MB(m);mb.fill(d.floor||'.');d.build(mb);rebuildBlk(m);return m;
+}
+const vis=o=>!o.show||o.show();
+function solidPx(px,py){const m=G.map,tx=px>>4,ty=py>>4;if(tx<0||ty<0||tx>=m.w||ty>=m.h)return true;return isSolidCh(m.t[ty][tx])||m.blk[ty*m.w+tx]===1}
+function npcBlock(x,y){for(const n of G.map.npcs){if(n.show&&!n.show())continue;if(Math.abs(n.x-x)<7&&Math.abs(n.y-y)<5)return true}return false}
+function canStand(x,y){return!(solidPx(x-3,y)||solidPx(x+3,y)||solidPx(x-3,y-4)||solidPx(x+3,y-4))&&!npcBlock(x,y)}
+function los(x0,y0,x1,y1){const d=Math.hypot(x1-x0,y1-y0),n=Math.ceil(d/5),m=G.map;for(let i=1;i<n;i++){const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n,tx=x>>4,ty=y>>4;if(tx<0||ty<0||tx>=m.w||ty>=m.h||isOpaq(m.t[ty][tx]))return false}return true}
+function playerPal(){return G.pal||(G.kid?PAL.kid:PAL.bk)}
+
+/* ---------- flow ---------- */
+async function run(fn){if(G.busy)return;G.busy=true;try{await fn()}catch(e){console.error(e)}G.busy=false}
+async function enterMap(id,x,y,dir,opt){
+  opt=opt||{};const d=MAPS[id];G.mapId=id;G.map=buildMap(id);const m=G.map;
+  const[px,py]=opt.px?[x,y]:tp(x,y);G.p.x=px;G.p.y=py;G.p.dir=dir||0;G.p.fr=0;G.hid=null;$('hide').style.opacity=0;
+  G.kid=!!d.kid;G.pal=d.pal?PAL[d.pal]:null;G.ghost=null;G.chasing=false;G.grace=2.2;G.noise=0;
+  A.set(m.amb||{});A.setMode(m.music||'none');A.heart=0;
+  if(m.ghostDef&&(!m.ghostDef.on||m.ghostDef.on()))G.ghost=newGhost(m.ghostDef);
+  snapCam();rain=null;
+  if(d.name&&d.name!==G.lastName){banner(d.name,d.sub||'')}G.lastName=d.name||G.lastName;
+  if(!opt.load)autosave();
+  if(d.onEnter){const b=G.busy;G.busy=true;try{await d.onEnter(m)}catch(e){console.error(e)}G.busy=b}
+}
+async function tele(id,x,y,dir){await fade(1,380);await enterMap(id,x,y,dir);await fade(0,520)}
+function snapCam(){G.cam.x=-9999;updateCam(1)}
+function updateCam(k){
+  const m=G.map,p=G.p,tw=m.w*16,th=m.h*16;let tx=p.x-W/2,ty=p.y-H*.46;
+  tx=tw<=W?(tw-W)/2:clamp(tx,0,tw-W);ty=th<=H?(th-H)/2:clamp(ty,0,th-H);
+  if(G.cam.x===-9999){G.cam.x=tx;G.cam.y=ty}else{G.cam.x+=(tx-G.cam.x)*k;G.cam.y+=(ty-G.cam.y)*k}
+}
+function walk(ent,tx,ty,sp){return new Promise(res=>{const[px,py]=tp(tx,ty);ent.w={x:px,y:py,sp:sp||40,res}})}
+function updateWalks(dt){
+  const list=[G.p].concat(G.map.npcs);
+  for(const e of list){if(!e.w)continue;const dx=e.w.x-e.x,dy=e.w.y-e.y,d=Math.hypot(dx,dy);
+    if(d<1.5){e.x=e.w.x;e.y=e.w.y;const r=e.w.res;e.w=null;e.fr=0;r();continue}
+    const s=Math.min(d,e.w.sp*dt);e.x+=dx/d*s;e.y+=dy/d*s;e.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?1:3):(dy<0?2:0);e.an=(e.an||0)+dt*8;e.fr=1+((e.an|0)%2)}
+}
+
+/* ---------- player / interaction ---------- */
+function surfUnder(){const m=G.map,tx=G.p.x>>4,ty=(G.p.y-1)>>4;return(m.t[ty]&&SURF[m.t[ty][tx]])||'g'}
+function updatePlayer(dt){
+  const p=G.p;let mx=0,my=0;
+  if(keys['a']||keys['arrowleft'])mx-=1;if(keys['d']||keys['arrowright'])mx+=1;if(keys['w']||keys['arrowup'])my-=1;if(keys['s']||keys['arrowdown'])my+=1;
+  let mag=Math.hypot(mx,my);if(joy){mx=joy.x;my=joy.y;mag=Math.hypot(mx,my)}
+  if(G.hid){G.noise=0;return}
+  if(mag>.15){
+    if(mag>1){mx/=mag;my/=mag;mag=1}
+    const run=keys['shift']||(joy&&mag>.9),sp=(run?84:52)*(G.kid?.85:1)*Math.min(1,mag*1.3);
+    const nx=p.x+mx/mag*sp*dt,ny=p.y+my/mag*sp*dt;
+    if(canStand(nx,p.y))p.x=nx;if(canStand(p.x,ny))p.y=ny;
+    p.dir=Math.abs(mx)>Math.abs(my)*1.1?(mx<0?1:3):(my<0?2:0);
+    p.an+=dt*(run?13:9);p.fr=1+((p.an|0)%2);G.noise=run?1:.45;
+    p.stepT-=dt;if(p.stepT<=0){p.stepT=run?.2:.33;SFX.step(surfUnder())}
+  }else{p.fr=0;G.noise=0}
+}
+function findTarget(){
+  const m=G.map,p=G.p;let best=null,bd=1e9;const fx=p.x+DX[p.dir]*7,fy=p.y-4+DY[p.dir]*7;
+  for(const o of m.props){if(!vis(o)||!(o.act||o.hide))continue;const x0=o.x*16,y0=o.y*16,dx=Math.max(x0-fx,0,fx-(x0+o.w*16)),dy=Math.max(y0-fy,0,fy-(y0+o.h*16)),d=Math.hypot(dx,dy);if(d<8&&d<bd){bd=d;best={k:'p',o}}}
+  for(const n of m.npcs){if(!n.act||(n.show&&!n.show()))continue;const d=Math.hypot(n.x-p.x,n.y-p.y)-8;if(d<14&&d<bd+4){bd=d;best={k:'n',o:n}}}
+  return best;
+}
+function interact(t){
+  run(async()=>{
+    const o=t.o;
+    if(t.k==='n'){const dx=G.p.x-o.x,dy=G.p.y-o.y;o.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?1:3):(dy<0?2:0);await o.act(o);return}
+    if(o.act)await o.act(o);else if(o.hide)hideIn(o);
+  });
+}
+function hideIn(o){
+  const g=G.ghost;o.known=false;
+  if(g&&g.st!=='dormant'&&(g.st==='chase'||canSee(g)))o.known=true;
+  G.hid=o;G.hc=0;G.ht=0;G.p.x=o.x*16+o.w*8;G.p.y=o.y*16+o.h*16-2;G.p.dir=0;SFX.rustle();$('hide').style.opacity=1;
+}
+function unhide(){
+  const o=G.hid;G.hid=null;$('hide').style.opacity=0;SFX.rustle();
+  const cx0=o.x*16+o.w*8,opts=[[cx0,o.y*16+o.h*16+7],[cx0,o.y*16-3],[o.x*16-5,o.y*16+o.h*8+6],[o.x*16+o.w*16+5,o.y*16+o.h*8+6]];
+  for(const[x,y]of opts)if(canStand(x,y)){G.p.x=x;G.p.y=y;return}
+  G.p.x=opts[0][0];G.p.y=opts[0][1];
+}
+
+/* ---------- ghost ---------- */
+function newGhost(d){return{x:d.x*16+8,y:d.y*16+8,st:d.dormant?'dormant':'patrol',pt:d.patrol||[],pi:0,sp:d.sp||52,sight:d.sight||90,t:0,wt:0,last:null,lost:0,cnt:0,ct:0,aggro:0,pause:0}}
+function spawnGhost(x,y,o){o=o||{};G.ghost=Object.assign(newGhost({x,y,patrol:o.patrol,sp:o.sp,sight:o.sight}),{st:o.st||'patrol'});if(o.st==='chase')G.ghost.last={x:G.p.x,y:G.p.y};return G.ghost}
+function killGhost(){G.ghost=null;A.heart=0;if(G.chasing){G.chasing=false;A.setMode(G.map.music||'none')}}
+function canSee(g){
+  if(G.hid)return false;const p=G.p,d=Math.hypot(g.x-p.x,g.y-p.y);
+  const r=g.sight*(g.aggro>0?1.7:1)*(has('charm')?.75:1)*((G.map.dark||0)>.5?.88:1);
+  return d<r&&los(g.x,g.y-6,p.x,p.y-6);
+}
+function updateGhost(dt){
+  const g=G.ghost;if(!g||g.st==='dormant'){A.heart*=.9;return}
+  g.t+=dt;const p=G.p,d=Math.hypot(g.x-p.x,g.y-p.y);
+  g.ct+=dt;if(g.ct>1.15){g.ct=0;g.cnt++;if(d<190){subtitle('… '+tn(g.cnt)+' …',1000);if(g.cnt%4===0)SFX.whisper()}
+    if(g.cnt>=100){g.cnt=0;g.aggro=9;subtitle('… ร้อย … พร้อมหรือยัง …',2600);SFX.scare();shake(.4)}}
+  if(g.aggro>0)g.aggro-=dt;
+  const see=canSee(g);
+  if(g.st==='patrol'||g.st==='search'){
+    if(see){g.st='chase';g.lost=0;SFX.whisper()}
+    else if(G.noise>.8&&d<g.sight*.8&&!G.hid){g.st='search';g.last={x:p.x,y:p.y};g.wt=0}
+  }
+  if(g.st==='chase'){
+    if(see){g.last={x:p.x,y:p.y};g.lost=0}else g.lost+=dt;
+    if(G.hid){if(G.hid.known)g.last={x:G.hid.x*16+G.hid.w*8,y:G.hid.y*16+G.hid.h*8};else if(g.lost>1){g.st='search';g.wt=0}}
+    else if(g.lost>3.5){g.st='search';g.wt=0}
+  }
+  let tx=null,ty=null,sp=g.sp;
+  if(g.st==='patrol'){
+    if(g.pause>0)g.pause-=dt;
+    else if(g.pt.length){const q=g.pt[g.pi],qx=q[0]*16+8,qy=q[1]*16+8;if(Math.hypot(qx-g.x,qy-g.y)<4){g.pi=(g.pi+1)%g.pt.length;g.pause=rnd(.8,2.4)}else{tx=qx;ty=qy}}
+  }else if(g.st==='chase'){tx=g.last.x;ty=g.last.y;sp=g.sp*1.32}
+  else if(g.st==='search'){
+    if(g.last&&Math.hypot(g.last.x-g.x,g.last.y-g.y)>5){tx=g.last.x;ty=g.last.y}
+    else{g.wt+=dt;if(g.wt>4.5)g.st='patrol'}
+  }
+  if(g.aggro>0)sp*=1.15;
+  if(tx!==null){const dx=tx-g.x,dy=ty-g.y,dd=Math.hypot(dx,dy)||1,k=solidPx(g.x,g.y)?.5:1,s=Math.min(dd,sp*k*dt);g.x+=dx/dd*s;g.y+=dy/dd*s;g.face=dx<0?1:3}
+  const chasing=g.st==='chase'&&!G.hid||(G.hid&&G.hid.known);
+  if(chasing!==G.chasing){G.chasing=chasing;A.setMode(chasing?'chase':(G.map.music||'none'))}
+  A.heart=clamp(1-d/170,0,1)*(chasing?1:.75);
+  if(G.hid&&G.hid.known&&Math.hypot(g.x-(G.hid.x*16+G.hid.w*8),g.y-(G.hid.y*16+G.hid.h*8))<13&&G.grace<=0)die('found');
+  else if(!G.hid&&d<8&&G.grace<=0&&g.st!=='dormant')die('caught');
+}
+const DEATHS=['ใบข้าวนับไม่ถึงร้อย','มันซ่อนไม่เก่งหรอก แต่มันหาเก่งมาก','เสียงนับเลขหยุดลง… แล้วมันก็เริ่มต้นใหม่','ความมืดไม่ได้ใจดีเท่าอ้อมกอดของแม่','อย่าวิ่งต่อหน้ามัน — ลองหาที่ซ่อนก่อนที่มันจะเห็น'];
+async function die(cause){
+  if(G.dead)return;G.dead=true;G.busy=true;G.hid=null;$('hide').style.opacity=0;A.heart=0;A.setMode('none');A.set({});hideDlg();
+  SFX.scare();shake(1);flash(250);showScene('ghostface');await sleep(1500);SFX.death();await fade(1,500);hideScene();
+  await fade(0,1);
+  uiShow(`<h2 class="red">… เจอแล้ว …</h2><p>${DEATHS[(Math.random()*DEATHS.length)|0]}</p><button class="btn px" id="dRe">ลองใหม่จากจุดบันทึกล่าสุด</button><p class="dim">เกมบันทึกอัตโนมัติทุกครั้งที่เข้าฉากใหม่และเก็บของได้ · กด ☰ เพื่อบันทึกเองได้ทุกเมื่อ</p>`);$('ui').style.background='#000';
+  await new Promise(r=>{$('dRe').onclick=r});uiHide();await fade(1,1);
+  const ok=await loadGame();if(!ok){const d=MAPS[G.mapId],s=d.start||[2,2,0];await enterMap(G.mapId,s[0],s[1],s[2])}
+  G.dead=false;await fade(0,600);G.busy=false;
+}
+
+/* ---------- main update ---------- */
+function update(dt){
+  tickTyping(dt);
+  if(G.scene){G.sceneT+=dt}
+  if(G.mode!=='play'||!G.map)return;
+  if(G.menu||G.ui)return;
+  G.play+=dt;if(G.grace>0)G.grace-=dt;if(G.shake>0)G.shake-=dt;
+  updateWalks(dt);
+  for(const n of G.map.npcs)n.t+=dt;
+  if(!G.busy&&!G.dead&&!G.dlgOpen){
+    updatePlayer(dt);const m=G.map,p=G.p,tx=p.x>>4,ty=(p.y-2)>>4;
+    let inEx=false;
+    for(const e of m.exits){if(tx>=e.x&&tx<e.x+e.w&&ty>=e.y&&ty<e.y+e.h){inEx=true;const back={x:G.safe?G.safe.x:p.x,y:G.safe?G.safe.y:p.y};
+      run(async()=>{if(e.lock){const msg=await e.lock();if(msg){p.x=back.x;p.y=back.y;return}}await tele(e.to,e.tx,e.ty,e.dir)});break}}
+    if(!inEx)G.safe={x:p.x,y:p.y};
+    for(const tr of m.trigs){if(F[tr.once])continue;if(tx>=tr.x&&tx<tr.x+tr.w&&ty>=tr.y&&ty<tr.y+tr.h){F[tr.once]=1;run(tr.fn);break}}
+    updateGhost(dt);
+    G.target=G.busy?null:(G.hid?null:findTarget());
+    if(G.hid){G.ht+=dt;G.hc=Math.min(100,Math.floor(G.ht*7));const g=G.ghost,near=g&&Math.hypot(g.x-G.p.x,g.y-G.p.y)<60;
+      $('hide').innerHTML=`นับ ${tn(G.hc)}…<small>${near?'อย่าหายใจ… มันอยู่ใกล้มาก':'กดเว้นวรรค / แตะปุ่ม เพื่อออกจากที่ซ่อน'}</small>`}
+  }else{G.target=null;G.noise=0}
+  $('actBtn').classList.toggle('on',!!G.target||!!G.hid);$('actBtn').textContent=G.hid?'ออก':'ดู';
+  if(G.map.def.tick&&!G.busy)G.map.def.tick(dt);
+  updateCam(.14);
+}
+let lastT=0;
+function frame(ts){const dt=Math.min(.05,(ts-lastT)/1000||0);lastT=ts;G.t+=dt;try{update(dt);render(dt)}catch(e){console.error(e)}requestAnimationFrame(frame)}
+
+/* ---------- rendering ---------- */
+const scCv=mkCanvas(SCW,SCH),scx=scCv.getContext('2d');
+let rain=null,hudState='';
+function drawSceneFull(){
+  cx.imageSmoothingEnabled=false;cx.fillStyle='#000';cx.fillRect(0,0,cv.width,cv.height);
+  scx.clearRect(0,0,SCW,SCH);SCN[G.scene](scx,G.sceneT,G.sceneN);
+  const k=Math.max(1,Math.floor(Math.min(cv.width/SCW,cv.height/SCH)));
+  const sh=G.shake>0?rnd(-5,5):0,ox=((cv.width-SCW*k)/2+sh)|0,oy=((cv.height-SCH*k)*.36+sh)|0;
+  cx.drawImage(scCv,0,0,SCW,SCH,ox,oy,SCW*k,SCH*k);
+  const g=cx.createRadialGradient(cv.width/2,cv.height*.4,cv.height*.15,cv.width/2,cv.height*.4,cv.height*.8);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.75)');cx.fillStyle=g;cx.fillRect(0,0,cv.width,cv.height);
+}
+function render(dt){
+  const mode=G.mode==='play'&&!G.scene?'play':'other';
+  if(hudState!==mode){hudState=mode;$('hud').style.display=mode==='play'?'block':'none';$('touch').style.display=(mode==='play'&&isTouch)?'block':'none'}
+  if(joy)$('joyHint').style.display='none';
+  if(G.scene){drawSceneFull();return}
+  if(!G.map){cx.fillStyle='#000';cx.fillRect(0,0,cv.width,cv.height);return}
+  const m=G.map,d=m.def,cam=G.cam,t=G.t;
+  let sx=0,sy=0;if(G.shake>0){sx=Math.round(rnd(-1,1)*Math.min(1,G.shake)*3);sy=Math.round(rnd(-1,1)*Math.min(1,G.shake)*3)}
+  const ox=-Math.round(cam.x)+sx,oy=-Math.round(cam.y)+sy;
+  bx.globalCompositeOperation='source-over';bx.fillStyle=m.def.bg||'#000';bx.fillRect(0,0,W,H);
+  const x0=Math.max(0,(cam.x/16)|0),y0=Math.max(0,(cam.y/16)|0),x1=Math.min(m.w-1,(((cam.x+W)/16)|0)+1),y1=Math.min(m.h-1,(((cam.y+H)/16)|0)+1);
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+    const ch=m.t[y][x];bx.drawImage(tileImg(ch,x,y),x*16+ox,y*16+oy);
+    if(ch==='~'){bx.fillStyle='rgba(120,160,200,.25)';const o=Math.sin(t*1.5+x*1.7+y)*3;bx.fillRect(x*16+ox+6+o,y*16+oy+4+((x+y)%3)*3,5,1);bx.fillRect(x*16+ox+2-o,y*16+oy+11,4,1)}
+  }
+  const ents=[];
+  for(const o of m.props){if(!vis(o))continue;if(o.flat){bx.drawImage(propSprite(o),o.x*16+ox-8,o.y*16+oy-24)}else ents.push({y:(o.y+o.h)*16,o})}
+  for(const n of m.npcs){if(n.show&&!n.show())continue;ents.push({y:n.y,n})}
+  if(G.ghost&&G.ghost.st!=='dormant')ents.push({y:G.ghost.y,g:G.ghost});
+  if(!G.hid)ents.push({y:G.p.y,pl:1});
+  ents.sort((a,b)=>a.y-b.y);
+  for(const e of ents){
+    if(e.o){const o=e.o;bx.drawImage(propSprite(o),o.x*16+ox-8,o.y*16+oy-24);
+      if(o.type==='item'||o.spark){const s=Math.sin(t*5+o.x)>0?1:0;bx.fillStyle='#fff';bx.fillRect(o.x*16+8+ox,o.y*16+3+oy-s,1,3);bx.fillRect(o.x*16+7+ox,o.y*16+4+oy-s,3,1)}
+      if(G.hid===o&&Math.sin(t*3)>-.3){bx.fillStyle='#fff';bx.fillRect(o.x*16+o.w*8-3+ox,o.y*16+6+oy,1,1);bx.fillRect(o.x*16+o.w*8+2+ox,o.y*16+6+oy,1,1)}}
+    else if(e.n){const n=e.n;drawChar(bx,n.x+ox,n.y+oy,n.dir,n.fr||0,n.pal)}
+    else if(e.g)drawGhost(bx,e.g.x+ox,e.g.y+oy,e.g.t,e.g.st);
+    else drawChar(bx,G.p.x+ox,G.p.y+oy,G.p.dir,G.p.fr,playerPal());
+  }
+  if(m.wash){bx.fillStyle=m.wash;bx.fillRect(0,0,W,H)}
+  // lighting
+  if(m.dark>0){
+    lx.globalCompositeOperation='source-over';lx.clearRect(0,0,W,H);lx.fillStyle=`rgba(${m.tint||'3,3,14'},${m.dark})`;lx.fillRect(0,0,W,H);
+    lx.globalCompositeOperation='destination-out';
+    const L=(x,y,r,a)=>{const g=lx.createRadialGradient(x,y,r*.1,x,y,r);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(.55,`rgba(0,0,0,${a*.6})`);g.addColorStop(1,'rgba(0,0,0,0)');lx.fillStyle=g;lx.fillRect(x-r,y-r,r*2,r*2)};
+    const fl=1+.04*Math.sin(t*11)+.03*Math.sin(t*17);
+    const pr=(has('lamp2')?96:has('lantern')?72:(m.plight||46))*(G.hid?.45:1)*fl;
+    L(G.p.x+ox,G.p.y-6+oy,pr,1);
+    for(const l of m.lights)L(l.x+ox,l.y+oy,l.r*fl,.95);
+    for(const o of m.props)if(o.light&&vis(o))L(o.x*16+o.w*8+ox,o.y*16+8+oy,o.light*fl,.95);
+    if(G.ghost&&G.ghost.st!=='dormant')L(G.ghost.x+ox,G.ghost.y-10+oy,20,.4);
+    bx.drawImage(lightC,0,0);
+    bx.globalCompositeOperation='lighter';
+    const W2=(x,y,r,rgb,a)=>{const g=bx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${rgb},${a})`);g.addColorStop(1,`rgba(${rgb},0)`);bx.fillStyle=g;bx.fillRect(x-r,y-r,r*2,r*2)};
+    if(has('lantern')||has('lamp2'))W2(G.p.x+ox,G.p.y-6+oy,pr*.8,'255,170,70',.1);
+    for(const l of m.lights)W2(l.x+ox,l.y+oy,l.r*.9,l.rgb,.1*fl);
+    for(const o of m.props)if(o.light&&vis(o))W2(o.x*16+o.w*8+ox,o.y*16+8+oy,o.light*.9,o.rgb||'255,190,90',.12*fl);
+    bx.globalCompositeOperation='source-over';
+  }
+  // interaction hint
+  const tg=G.target;
+  if(tg&&!G.busy){const o=tg.o,px=tg.k==='p'?o.x*16+o.w*8:o.x,py=tg.k==='p'?o.y*16-((o.type==='wardrobe'||o.type==='tree'||o.type==='bamb'||o.type==='scare'||o.type==='mirror')?12:3):o.y-22;
+    const b=Math.sin(t*6)*1.5,hx=Math.round(px+ox),hy=Math.round(py+oy+b);bx.fillStyle='#000';bx.fillRect(hx-3,hy-1,7,5);bx.fillStyle='#ffe9a0';bx.fillRect(hx-2,hy,5,1);bx.fillRect(hx-1,hy+1,3,1);bx.fillRect(hx,hy+2,1,1)}
+  // weather
+  if(m.rain){if(!rain)rain=Array.from({length:80},()=>({x:rnd(0,W),y:rnd(0,H),s:rnd(150,240)}));bx.fillStyle='rgba(170,190,230,.4)';for(const r of rain){r.y+=r.s*dt;r.x-=r.s*.12*dt;if(r.y>H){r.y=-4;r.x=rnd(0,W+20)}bx.fillRect(r.x|0,r.y|0,1,3)}}
+  if(m.fog){for(let i=0;i<3;i++){bx.fillStyle=`rgba(190,200,210,${m.fog*.1})`;bx.fillRect(0,((i*H/3)+Math.sin(t*.3+i*2)*12)|0,W,H/4)}}
+  if(m.ff){for(let i=0;i<m.ff;i++){const a=t*.5+i*2.3,fx=((cam.x+hash(i,1,5)*W+Math.sin(a)*14)%(W+20)+W+20)%(W+20)-10,fy=hash(i,2,5)*H*.9+Math.cos(a*1.3)*8;if(Math.sin(t*2+i*3)>-.2){bx.fillStyle='#e8f080';bx.fillRect(fx|0,fy|0,1,1);bx.fillStyle='rgba(230,240,120,.25)';bx.fillRect((fx-1)|0,(fy-1)|0,3,3)}}}
+  // vignette
+  const chase=G.chasing,hid=!!G.hid,pulse=.5+.5*Math.sin(t*(chase?9:3));
+  const gg=bx.createRadialGradient(W/2,H*.46,H*.2,W/2,H*.46,Math.max(W,H)*.72);gg.addColorStop(0,'rgba(0,0,0,0)');
+  gg.addColorStop(1,chase?`rgba(${90+pulse*50|0},0,0,${.45+pulse*.2})`:hid?'rgba(0,0,0,.8)':'rgba(0,0,0,.42)');bx.fillStyle=gg;bx.fillRect(0,0,W,H);
+  const gh=G.ghost;
+  if(gh&&gh.st!=='dormant'){const dd=Math.hypot(gh.x-G.p.x,gh.y-G.p.y);if(chase||dd<60){const n=chase?3:1;for(let i=0;i<n;i++)if(Math.random()<.18){const sy=(Math.random()*H)|0,hh=(2+Math.random()*6)|0;bx.drawImage(buf,0,sy,W,hh,(Math.random()*8-4)|0,sy,W,hh)}}}
+  cx.imageSmoothingEnabled=false;cx.drawImage(buf,0,0,W,H,0,0,cv.width,cv.height);
+}
+
+/* ================= STORY 1 : prologue / classroom / village ================= */
+const TASKS=[
+  ['candle','เทียนไขที่ไม่เคยจุด','วัดร้างริมน้ำ ทางตะวันออกของหมู่บ้าน'],
+  ['rice','รวงข้าวที่ไม่มีใครเก็บเกี่ยว','นาร้างท้ายหมู่บ้าน ทางใต้'],
+  ['water','น้ำจากบ่อที่ไม่มีใครตัก','บ้านร้างมุมตะวันออกเฉียงใต้'],
+  ['thread','ด้ายแดงที่ยังจำมือคนเย็บ','บ้านช่างเย็บผ้าร้างมุมตะวันตกเฉียงใต้']];
+function updTask(){const n=TASKS.filter(t=>F['got_'+t[0]]).length;if(n>=4){F.allItems=1;quest('ได้ของครบ 4 อย่างแล้ว — กลับไปหายายสร้อยที่ป่าไผ่ (ผ่านวัด)')}else{SFX.chime();setQuest(`หาของ 4 อย่างให้ยายสร้อย (${n}/4) — ดูเบาะแสในเมนู ☰`)}}
+const needTasks=async()=>{if(!F.tasks){await D('ใบข้าว|(ไม่มีเหตุให้ไปทางนั้นตอนนี้…)');return true}};
+JOURNAL=()=>{
+  let s='“แม่จ๋า วันนี้หนูยังหาไม่เจอ แต่พรุ่งนี้หนูจะหาต่อนะ”\n\n';
+  if(F.heardGossip)s+='• ข่าวลือ: ยายสร้อย แม่หมอในป่าไผ่หลังวัด ใช้ผีพรายตามหาคนหายได้\n';
+  if(F.monkTalk)s+='• หลวงตา: เจอ “มัน” อย่าวิ่งต่อหน้า — หลบสายตามันก่อน แล้วค่อยซ่อน ถ้ามันเห็นตอนเราเข้าไปซ่อน มันจะรู้ และอย่านับตามเสียงนั้น\n';
+  if(F.tasks){s+='\nของที่ยายสร้อยต้องการ\n';
+    for(const t of TASKS)s+=(F['got_'+t[0]]?'☑ ':'☐ ')+t[1]+' — '+t[2]+'\n';
+    s+='\nเบาะแส\n';
+    if(F.tasks&&!F.got_candle){s+=F.gotKey?'• กุญแจสนิมเปิดประตูวัดร้างได้\n':'• วัดร้างถูกล่ามโซ่ — หลวงตาน่าจะมีกุญแจ\n';
+      if(F.mur1)s+='• จารึก 1: “เริ่มต้นจากสายน้ำ”\n';if(F.mur2)s+='• จารึก 2: “น้ำหล่อเลี้ยงข้าว ข้าวสุกบานเป็นบัว”\n';if(F.mur3)s+='• จารึก 3: “ปลายทางคือแสงไฟ”\n'}
+    if(!F.got_rice){if(F.rhyme)s+='• ป้ายหน้านา: “แดงก่อน เขียวตามมา ฟ้าสางยามสาย เหลืองสุดท้ายยามค่ำ”\n';
+      if(F.sc_r)s+='• หุ่นผ้าแดง = '+F.sc_r+'\n';if(F.sc_g)s+='• หุ่นผ้าเขียว = '+F.sc_g+'\n';if(F.sc_b)s+='• หุ่นผ้าฟ้า = '+F.sc_b+'\n';if(F.sc_y)s+='• หุ่นผ้าเหลือง = '+F.sc_y+'\n'}
+    if(!F.got_water){s+='• บ่อต้องใช้: เชือก ถัง และขวดใส่น้ำ  ('+['rope','bucket','bottle'].filter(i=>has(i)).length+'/3)\n'}
+    if(!F.got_thread){if(F.cal14)s+='• ปฏิทินช่างเย็บ วงวันที่ 14\n';if(F.ledger06)s+='• สมุดบัญชีช่าง เดือน 06\n';if(F.tdiary)s+='• ไดอารี่ช่าง: รหัสหีบ = วัน แล้วตามด้วยเดือน\n'}}
+  if(F.ritual)s+='\n• ยายสร้อย: แม่อยู่ที่หมู่บ้านดงเงียบ ทางเหนือ';
+  if(F.v2a)s+='\n• ป้าบัว: บ้านผีอยู่ทางตะวันตกของหมู่บ้าน';if(F.v2b)s+='\n• ตาเฉย: ต้นตาลสามต้นคือเครื่องหมายทางเข้า';if(F.v2c)s+='\n• เด็กชาย: ได้ยินเสียงเพลงจากในป่าตอนค่ำ';
+  return s;
+};
+
+async function prologue(){
+  A.set({wind:.18,drone:.2});A.setMode('lull');showScene('lamp');await fade(0,900);
+  await D('เกมที่ใบข้าวชอบที่สุดในโลกคือซ่อนแอบ','เพราะไม่ว่าเธอจะซ่อนเก่งแค่ไหน แม่ก็หาเธอเจอทุกครั้ง','ในตุ่ม ใต้แคร่ หลังกองฟืน แม่จะทำเป็นเดินผ่านไปสามรอบ บ่นดัง ๆ ว่า “ตายแล้ว ลูกใครหายน้า” จนเด็กหญิงกลั้นหัวเราะไม่อยู่','แม่|“เจอแล้ว ดวงใจของแม่”',
+    'บ้านเรามีกันสองคน แม่เย็บผ้าถึงตีสองโดยมีลูกนอนหนุนตัก วันไหนมีไข่ฟองเดียว แม่จะบอกว่าแม่ไม่ชอบกินไข่ ใบข้าวเชื่ออย่างนั้นอยู่หลายปี',
+    'ทุกคืนแม่ร้องเพลงที่แม่แต่งเอง เพลงที่มีแค่สองคนบนโลกรู้จัก',
+    'ข้าวเอ๋ยข้าวน้อย รวงอ่อนของแม่\nลมแรงอย่าแพ้ ฝนมาอย่ากลัว\nค่ำไหนมืดนัก มองไม่เห็นตัว\nร้องเพลงนี้รัว ๆ แม่จะหาเจอ',
+    'แม่|“ถ้าหนูหลงทาง ให้ร้องเพลงนี้นะ ไม่ว่าหนูอยู่ที่ไหน แม่จะหาหนูเจอ”','ใบข้าว|“ถ้าแม่หลงล่ะ”','แม่|(หัวเราะ) “งั้นหนูก็ต้องเป็นคนมาหาแม่”');
+  await fade(1,500);showScene('path');await fade(0,700);SFX.thud();
+  await D('เช้าวันนั้น แม่ทอดไข่ให้สองฟอง ถักเปียให้นานกว่าทุกวัน ติดกระดุมเสื้อให้ แกะออก แล้วติดใหม่ เพราะอยากแตะตัวลูกอีกสักนิด',
+    'แม่|“เล่นซ่อนแอบกันนะ หนูหลับตา นับถึงร้อย แล้วแม่จะมา”','ใบข้าว|“ร้อยเลยเหรอ หนูนับได้ถึงแค่ห้าสิบ”','แม่|“งั้น… ค่อย ๆ นับนะลูก ไม่ต้องรีบ”',
+    'แม่เดินถอยหลังไปตลอดทาง เพราะอยากเห็นหน้าลูกให้นานที่สุด','คืนนั้นเธอนับถึงร้อยได้เป็นครั้งแรกในชีวิต เธอดีใจมาก อยากอวดแม่','แต่แม่ไม่มา');
+  await fade(1,900);hideScene();A.setMode('sad');
+  await D('ยี่สิบปีผ่านไป','เธอนั่งรอหน้าบ้านทุกเย็น นับถึงร้อย แล้วเริ่มใหม่ เผื่อเมื่อกี้นับเร็วไป','เธอสอบได้ที่หนึ่ง เผื่อถ้าเป็นเด็กดีพอ แม่จะอยากกลับมา','เธอตามหาไปสี่สิบเจ็ดจังหวัด เปิดผ้าคลุมศพนิรนามแล้วภาวนาประโยคเดิม — ขออย่าให้ใช่','จนวันนี้ ใบข้าวอายุยี่สิบหก เป็นครูอยู่โรงเรียนเล็ก ๆ ในหมู่บ้านทุ่งรวง');
+  await enterMap('classroom',7,8,0);await fade(0,1000);
+  setQuest('ไปที่โต๊ะครู (มุมขวาบน) แล้วกด เว้นวรรค / ปุ่ม “ดู”');
+  await D('เสียงออดเลิกเรียนดังไปสิบนาทีแล้ว ฝนเริ่มตกเบา ๆ','ห้องเรียนเงียบลงจนได้ยินเสียงหยดน้ำบนหลังคาสังกะสี','(เดินด้วย WASD · เข้าใกล้ของที่ส่องประกาย แล้วกด เว้นวรรค เพื่อดู)');
+  G.busy=false;
+}
+
+defMap('classroom',{name:'โรงเรียนบ้านทุ่งรวง',sub:'ห้องเรียน · หลังเลิกเรียน',w:16,h:11,floor:'=',dark:.42,tint:'12,8,26',plight:60,music:'lull',amb:{rain:.4,wind:.1},start:[7,8,0],
+build(m){
+  m.fill('W');m.rect(1,2,14,8,'=');m.rect(7,10,2,1,'=');m.o('flat',7,10,{w:2,c:'#2a1810'});m.light(8,5,100,'255,200,120');
+  m.look('box',5,1,['บนกระดานดำมีเลขหนึ่งถึงร้อยเรียงเป็นแถว เขียนด้วยชอล์กลายมือเด็ก ๆ','ท้ายแถวมีข้อความตัวเบี้ยว ๆ: “นับถึงร้อยแล้วนะคะครู”','ใบข้าวยิ้มบาง ๆ แล้วรอยยิ้มก็ค่อย ๆ จางไป'],{w:5,c:'#2a4a3a',c2:'#1d3328',solid:false});
+  m.look('pic',2,1,'ฝนตกหนักขึ้นเรื่อย ๆ น้ำไหลลงรางสังกะสีเสียงดังกุ๊กกิ๊ก',{k:'window'});
+  m.look('pic',13,1,['ใต้ต้นจามจุรีกลางลาน มีใครบางคนยืนอยู่ ผมยาวเปียกฝนปรกหน้า','ใบข้าวกะพริบตา — ไม่มีอะไรอยู่ตรงนั้นเลย'],{k:'window'});
+  for(const[x,y]of[[3,4],[3,6],[6,4],[6,6],[9,4],[9,6]])m.o('box',x,y,{c:'#8a6a44',c2:'#5a3d27'});
+  m.look('box',3,4,'ใต้โต๊ะมีกระดาษพับเป็นรูปนก ข้างในเขียนว่า “ครูใบข้าวใจดีที่สุด”',{c:'#8a6a44',c2:'#5a3d27'});
+  m.look('box',1,3,['ชั้นวางผลงานนักเรียน มีภาพวาดเด็กหญิงจูงมือแม่ใต้ต้นข้าว','แต่แม่ในภาพไม่มีหน้า — เด็กวาดตามที่ครูเล่าให้ฟังโดยไม่ตั้งใจ'],{k:'tall',c:'#7a5a38',c2:'#5a3d27'});
+  m.o('box',11,3,{w:2,c:'#9a7a50',c2:'#6a4a30',spark:1,act:async()=>{
+    if(F.gotDesk){await D('(ไม่มีอะไรอีกแล้ว)');return}
+    await D('บนโต๊ะครูมีสมุดบันทึกเล่มเก่ากับรูปถ่ายใบเดียว','ในรูป ผู้หญิงคนหนึ่งอุ้มเด็กหญิงตัวเล็ก ๆ แต่หน้าของเธอเลือนหายไป เพราะน้ำท่วมเมื่อนานมาแล้ว');
+    give('photo');give('diary');F.gotDesk=1;
+    await D('ใบข้าว|“หน้าแม่… หนูจำไม่ได้แล้ว”','ใบข้าว|“แต่หนูจำเสียงแม่ได้ จำกลิ่นแม่ได้ จำมือแม่ได้”','เธอเปิดสมุดหน้าล่าสุด','ใบข้าว|“แม่จ๋า วันนี้หนูยังหาไม่เจอ แต่พรุ่งนี้หนูจะหาต่อนะ”');
+    quest('ออกจากห้องเรียน แล้วไปที่ลานหน้าโรงเรียน');}});
+  m.exit(7,10,2,1,'village',7,7,0,async()=>{if(!F.gotDesk){await D('ใบข้าว|(ยังไม่ได้เก็บของที่โต๊ะครูเลย)');return true}});
+}});
+
+defMap('village',{name:'บ้านทุ่งรวง',sub:'หมู่บ้านชนบท',w:36,h:26,floor:'.',music:'day',start:[8,8,0],
+cfg(){return F.night?{dark:.5,tint:'6,6,26',plight:52,music:'tense',amb:{wind:.3,cric:.8},ff:6}:{wash:'rgba(255,150,70,.1)',amb:{wind:.2,cric:.25},music:'day'}},
+build(m){
+  m.border('T',1);m.rect(17,0,2,26,'p');m.rect(0,13,36,2,'p');m.set(0,13,'T');m.set(0,14,'T');
+  m.rect(3,3,9,2,'R');m.rect(3,5,9,2,'W');m.set(7,6,'=');m.set(8,6,'=');m.o('flat',7,6,{w:2,c:'#2a1810'});m.rect(7,7,2,6,'p');m.rect(2,8,15,1,'p');
+  m.exit(7,6,2,1,'classroom',7,9,2);
+  m.rect(22,3,8,2,'R');m.rect(22,5,8,2,'W');m.set(25,6,'=');m.set(26,6,'=');m.rect(22,7,8,1,'p');m.rect(22,8,8,5,',');m.rect(22,8,8,1,'p');
+  m.rect(4,17,8,2,'R');m.rect(4,19,8,2,'W');m.set(7,20,'=');m.set(8,20,'=');m.rect(2,14,2,9,'p');m.rect(2,21,9,2,'p');
+  m.rect(24,17,8,2,'R');m.rect(24,19,8,2,'W');m.set(27,20,'=');m.set(28,20,'=');m.rect(32,14,2,9,'p');m.rect(26,21,8,2,'p');
+  m.rect(13,17,9,6,'r');m.rect(12,16,11,1,'F');m.rect(12,23,11,1,'F');
+  m.exit(17,0,2,1,'temple',11,16,2);
+  m.exit(35,13,1,2,'ruin',14,21,2,needTasks);m.exit(17,25,2,1,'field',15,1,0,needTasks);
+  m.exit(7,20,2,1,'tailor',9,11,2,needTasks);m.exit(27,20,2,1,'oldhouse',5,15,2,needTasks);
+  for(const[x,y]of[[2,6],[1,10],[12,10],[20,10],[31,11],[33,16],[20,18],[11,15],[2,3],[34,3]])m.o('tree',x,y);
+  m.o('bush',15,19);m.o('bush',20,21,{});m.o('jar',23,9);m.o('wood',29,9);m.o('jar',12,6);
+  for(const[x,y]of[[16,12],[19,15],[16,8],[28,12]])m.o('lamp',x,y,{light:F.night?60:0});
+  m.o('scare',16,20,{c:'#c33'});
+  m.look('board',14,11,['กระดาษประกาศคนหายซ้อนกันหลายชั้น ตัวหนังสือซีดจนแทบอ่านไม่ออก','ล่าสุดคือ “นายเหมียน บ้านเหนือคลอง สูญหายเมื่อคืนวันพระ”','ใบข้าวเหลือบมองกระดาษแผ่นล่างสุด — อายุหลายปีแล้ว ขอบเหลืองกรอบ'],{w:2});
+  m.look('sign',16,14,['ป้ายไม้ลูกศรชี้ทาง: ↑ วัดทุ่งรวง   → วัดร้างริมน้ำ (ห้ามเข้า)   ↓ นาร้าง','ใครสักคนเขียนทับด้วยถ่าน: “อย่าไป ตอนค่ำมันนับเลข”']);
+  m.look('box',28,8,'ตะกร้าไข่ไก่เรียงเป็นแถว ใบข้าวนึกถึงจานไข่ฟองเดียวบนโต๊ะเมื่อนานมาแล้ว',{c:'#b8a070',c2:'#7a6244'});
+  m.look('box',23,8,'แผงร้านชำ: ธูป เทียน ไข่ ปลาร้า และขวดน้ำอัดลมเก่า ๆ',{w:4,c:'#8a6a44',c2:'#5a3d27'});
+  m.look('tomb',33,4,'ศาลตายายริมทาง มีผ้าแดงผูกเต็มต้นไม้ บางเส้นเก่าจนเป็นสีน้ำตาล',{k:'rock'});
+  m.look('box',12,19,'รั้วนาข้างบ้านร้าง ข้าวในนางอกสูงเกินคาด ทั้งที่ไม่มีใครดูแล',{c:'#9a8a50',c2:'#5a4a28',solid:false,show:()=>false});
+  const mk=(id,x,y,pal,name,lines)=>m.npc(id,x,y,{pal,name,act:lines});
+  m.npc('yai',13,10,{pal:PAL.yai,dir:3,act:async()=>{await D(F.tasks?'ยายแก้ว|“ไปป่าไผ่คนเดียวเหรอลูก… เอาตะเกียงไปด้วยนะ”':F.heardGossip?'ยายแก้ว|“ไปหาหลวงตาที่วัดเถอะลูก อยู่ทางเหนือสุดถนน”':'ยายแก้ว|“ครูใบข้าว ว่างก็นั่งคุยกันก่อนสิ”')}});
+  m.npc('san',15,10,{pal:PAL.oldman,dir:1,act:async()=>{await D('ตาสอน|“อย่าไปยุ่งกับพวกขุนไสย์ แป๊บเดียวเอาเมียไปให้ผี เอาลูกไปให้พราย”')}});
+  m.npc('jan',14,9,{pal:PAL.aunt,dir:0,act:async()=>{await D('ป้าจันทร์|“ตอนค่ำอย่านอนคนเดียวนะครู ได้ยินเสียงนับเลขเมื่อคืนไหมล่ะ ฉันได้ยิน”')}});
+  m.o('bench',13,11,{w:3});
+  m.npc('kid',5,9,{pal:PAL.girl,dir:0,act:async()=>{await D('ข้าวปั้น|“ครูคะ หนูเห็นผู้หญิงชุดขาวยืนอยู่หลังตู้เก็บของหลังโรงเรียนทุกวันเลย”','ข้าวปั้น|“เขาไม่พูดอะไรหรอกค่ะ… แต่เขานับเลขเบา ๆ ตลอดเลย หนึ่ง สอง สาม…”','ใบข้าว|(ขนลุกซู่ขึ้นมาโดยไม่รู้สาเหตุ)',...(F.tasks?[]:['ใบข้าว|“กลับบ้านได้แล้วจ้ะ ฝนจะตกหนัก”'])) }});
+  m.npc('ieng',25,7,{pal:PAL.aunt,dir:0,act:async()=>{
+    if(!F.tasks){await D('ป้าเอี้ยง|“ครูใบข้าว! ซื้ออะไรดี มีไข่สดนะ… อ้อ ไม่เอาเหรอ เห็นครูชอบทำหน้าเหมือนมีเรื่องคิดมาตลอดเลย”');return}
+    await D('ป้าเอี้ยง|“ของสี่อย่างจากสี่ทิศ? ยายสร้อยนี่ไม่เคยขออะไรง่าย ๆ เลยนะ”','ป้าเอี้ยง|“วัดร้างน่ะประตูล่ามโซ่ ไปถามหลวงตาเรื่องกุญแจ นาร้างฝั่งใต้ ข้าวขึ้นเองทั้งที่ไม่มีใครปลูก บ้านร้างเหนือคลองมีบ่อเก่า ส่วนช่างเย็บผ้า… เขาตายคาจักรเย็บผ้าเมื่อสิบปีก่อน”','ป้าเอี้ยง|“ตอนไปน่ะ ถ้าเห็น “ผู้หญิงผมยาว” อย่าสบตา แล้วอย่าวิ่งใส่หน้าเขา”')}});
+  m.trig(12,9,5,4,'gossip',async()=>{
+    A.setMode('tense');
+    await D('ยายแก้ว|“นี่ ๆ ได้ข่าวมั้ย เมื่อคืนบ้านเหมียนเหนือคลอง ลูกเมียมันหายไปอีกคนแล้ว”','ตาสอน|“ก็ไปเกี่ยวกับพวกขุนไสย์ แป๊บเดียวเอาเมียไปให้ผี”','ป้าจันทร์|“พูดถึงขุนไสย์ ได้ยินว่าเลี้ยงผีพรายไว้ในไหดอง กลางคืนเสียงนับเลขดังออกมาเลยนะ”','ยายแก้ว|“ชู่ ๆ เด็กได้ยิน… เอ้า ครูใบข้าว มาพอดีเลย”','ใบข้าว|“ขอโทษค่ะ หนูไม่ได้ตั้งใจฟัง แต่… ผีพรายที่ว่านี่ ตามหาคนหายได้หรือคะ”',
+      'ตาสอน|“(หัวเราะแห้ง) ตามได้แหละ แต่คนที่ไปตามน่ะไม่ค่อยกลับมาเหมือนเดิม”','ยายแก้ว|“ถ้าอยากหาคนหายจริง ๆ ต้องไปหาแม่หมอยายสร้อย อยู่ป่าไผ่หลังวัด คุยกับพรายได้ ใช้พรายตามหาคนหาย แม้ตายแล้วก็ยังรู้ว่าอยู่ตรงไหน”','ใบข้าว|“…แม้คนที่หายไปยี่สิบปีอย่างนั้นหรือคะ”','ยายแก้ว|“ยายไม่รู้หรอกลูก แต่ไปถามหลวงตาก่อนเถอะ ท่านรู้ทาง”');
+    F.heardGossip=1;A.setMode('day');quest('ไปวัด (ทางเหนือสุดของถนน) ถามหลวงตาเรื่องแม่หมอยายสร้อย');});
+  m.ghost(null);
+}});
+
+/* ================= STORY 2 : temple / bamboo / witch ================= */
+defMap('temple',{name:'วัดทุ่งรวง',sub:'ทางเหนือของหมู่บ้าน',w:24,h:18,floor:'p',music:'lull',start:[11,16,2],
+cfg(){return F.night?{dark:.5,tint:'14,8,26',plight:56,amb:{wind:.3,cric:.6},ff:4}:{dark:.22,tint:'24,10,30',wash:'rgba(200,100,60,.1)',amb:{wind:.25,cric:.3}}},
+build(m){
+  m.fill('p');m.border('T',1);m.rect(6,2,12,2,'R');m.rect(6,4,12,3,'W');m.set(11,6,'=');m.set(12,6,'=');m.o('flat',11,6,{w:2,c:'#2a1810'});
+  m.rect(1,1,4,16,',');m.rect(19,10,4,7,',');
+  m.exit(11,17,2,1,'village',17,1,0);
+  m.set(23,8,'p');m.set(23,9,'p');m.set(11,17,'p');m.set(12,17,'p');
+  m.exit(23,8,1,2,'bamboo',1,10,3,async()=>{if(!F.monkTalk){await D('ใบข้าว|(ป่าไผ่มืดนัก… ถามหลวงตาให้แน่ใจก่อนดีกว่า)');return true}});
+  m.o('stupa',3,9,{w:2,h:2});m.o('jar',4,14);m.o('jar',19,14);m.o('wood',20,9);m.o('bush',3,13);m.o('bush',21,15);
+  m.o('candle',10,7,{light:44});m.o('candle',13,7,{light:44});m.o('lamp',8,10,{light:F.night?50:0});m.o('lamp',15,12,{light:F.night?50:0});
+  for(const[x,y]of[[2,3],[21,3],[2,15]])m.o('tree',x,y);
+  m.look('statue',9,8,'พระพุทธรูปเก่าหน้าศาลา ใครสักคนผูกผ้าแดงไว้ที่ข้อพระหัตถ์ — ผ้ายังใหม่อยู่',{});
+  m.look('sign',14,15,['ป้ายวัด: “ผู้ใดเดินเข้าป่าไผ่หลังวัดตอนค่ำ โปรดอย่านับเลขตามเสียงที่ได้ยิน”','ตัวหนังสือเป็นลายมือหลวงตา เขียนไว้ใหม่ ๆ']);
+  m.o('box',14,8,{c:'#a8a8a0',c2:'#6a6a64',spark:1,act:async()=>{
+    if(F.tasks&&!F.gotKey){F.gotKey=1;give('rustkey');await D('ใต้ขันน้ำมนต์มีกุญแจสนิมดอกหนึ่งผูกด้วยเชือกป่านเก่า ๆ','ใบข้าว|“…ของวัดร้างสินะ”');quest('นำกุญแจไปเปิดประตูวัดร้าง (ทางตะวันออกของหมู่บ้าน)');return}
+    await D('ขันน้ำมนต์ใบเก่า น้ำใสจนเห็นเงาหน้าตัวเอง','แต่เงาในน้ำดูเหมือนยิ้มช้ากว่าเธอเสี้ยววินาที')}});
+  m.npc('monk',11,9,{pal:PAL.monk,dir:0,act:async()=>{
+    if(!F.monkTalk){
+      await D('หลวงตาทอง|“ฝนกำลังจะตกหนัก แต่ดูเหมือนเธอไม่ได้มาหลบฝนสินะ”','ใบข้าว|“หลวงตาคะ หนูมาถามถึงยายสร้อย แม่หมอในป่าไผ่”','หลวงตาทอง|“คนที่แบกความคิดถึงไว้หนัก ๆ มักเดินมาทางนี้ทั้งนั้น ... ป่าไผ่อยู่หลังวัดฝั่งตะวันออก ทางคดเคี้ยวไม่มีป้าย”');
+      const i=await ask('หลวงตามองเธออยู่นาน…',['ในป่านั้นมีอะไรคะ','ขอบคุณค่ะ หนูจะไปเลย']);
+      if(i===0)await D('หลวงตาทอง|“มีบางอย่างเดินตามคนที่ใจหนักเสมอ ผู้หญิงผมยาว ชุดขาว เปียกน้ำ ... มันไม่ตาบอด แต่เห็นแค่สิ่งที่อยู่ในสายตามัน”','หลวงตาทอง|“เห็นมันก่อน อย่าวิ่งต่อหน้า — เสียงเท้าที่ดังมันได้ยิน ถ้าโดนไล่ ให้หลบสายตามันก่อน แล้วค่อยเข้าไปซ่อนในตุ่ม ใต้แคร่ กองฟืน พุ่มไม้”','หลวงตาทอง|“ระวังให้ดี ถ้ามันเห็นตอนเธอเข้าไปซ่อน มันจะรู้ว่าเธออยู่ในนั้น และถ้าได้ยินมันนับเลขจนถึงร้อย มันจะโกรธ”','หลวงตาทอง|“ลองซ่อนในตุ่มข้างวัดดูก่อนก็ได้ จะได้ไม่ลนลานตอนเจอของจริง”');
+      F.monkTalk=1;give('lantern');await D('หลวงตาทอง|“เอาตะเกียงนี้ไป ป่าไผ่มืดกว่าที่ตาเห็น”');quest('เดินไปทางตะวันออกของวัด เข้าป่าไผ่ตามหาบ้านยายสร้อย');return}
+    if(F.tasks&&!F.gotKey)await D('หลวงตาทอง|“วัดร้างริมน้ำ… เธอจะไปจริง ๆ สินะ กุญแจเก่าของมัน อาตมาเคยผูกไว้ใต้ขันน้ำมนต์ ลองดูเถอะ”');
+    else if(F.tasks)await D('หลวงตาทอง|“ภาพจารึกในวัดร้างมีลำดับของมันอยู่ ใครทำผิดลำดับ ‘คนที่นอนอยู่’ จะตื่นมาเรียกเธอ”');
+    else await D('หลวงตาทอง|“ระวังตัวด้วยนะ ใบข้าว ... เมตตาเป็นเหตุผลที่เธอยังเดินอยู่ตรงนี้”')}});
+}});
+
+defMap('bamboo',{name:'ป่าไผ่หลังวัด',sub:'ทางไปบ้านยายสร้อย',w:32,h:22,floor:'B',dark:.64,tint:'4,8,16',plight:50,fog:.5,ff:5,music:'tense',amb:{wind:.45,cric:.5,drone:.45},start:[2,10,0],
+build(m){
+  m.fill('B');const C=(x,y,w,h)=>m.rect(x,y,w,h,'p');
+  C(1,9,12,3);C(10,3,3,9);C(10,3,15,3);C(22,3,3,15);C(22,15,9,3);C(3,4,3,6);C(15,5,3,9);
+  m.rect(0,9,1,3,'p');m.rect(31,15,1,3,'p');
+  m.exit(0,9,1,3,'temple',22,8,1);m.exit(31,15,1,3,'witchhut',7,8,2);
+  m.ghost({x:20,y:4,patrol:[[23,4],[11,4],[11,10],[5,10],[11,10],[11,4],[23,4],[23,16],[26,16],[23,16]],sp:50,sight:96,dormant:!F.bambooWake,on:()=>!F.bambooSafe});
+  for(const[x,y]of[[7,9],[11,10],[10,6],[16,3],[21,5],[24,9],[22,12],[26,15],[28,17],[16,12],[4,6]])m.o('bamb',x,y);
+  m.o('candle',3,10,{light:36});m.o('lamp',12,8,{light:40});m.o('lamp',23,16,{light:40});
+  m.trig(4,9,2,3,'bam0',async()=>{await D('เสียงลมผ่านลำไผ่ดังเหมือนคนกระซิบอยู่รอบตัว','ใบข้าว|(ไม่ต้องกลัว… ไม่มีอะไรหรอก)')});
+  m.trig(10,6,3,2,'bam1',async()=>{
+    A.setMode('chase');await wait(250);if(G.ghost){G.ghost.st='patrol';G.ghost.x=20*16+8;G.ghost.y=4*16+8;G.ghost.pi=1;G.ghost.sight=96}F.bambooWake=1;
+    SFX.whisper();subtitle('… สิบเจ็ด … สิบแปด …',1800);await wait(900);A.setMode('tense');
+    await D('มีเสียงใครคนหนึ่งนับเลขอยู่ไกล ๆ เสียงเบาจนแทบไม่เป็นเสียง','ใบข้าว|(มีใครอยู่ในป่านี้… เขาไม่ได้นับให้ฉันฟังใช่ไหม)','(อย่าวิ่งต่อหน้ามัน — หาที่ซ่อนพ้นสายตา แล้วค่อยเข้าไปซ่อน)');});
+  m.look('shrine',4,5,['ศาลตายายหลังเล็ก ธูปไหม้ไม่หมดสามดอก ยังมีควันอยู่','มีของเซ่นวางไว้ — ข้าวสวย ไข่ต้มหนึ่งฟอง ...ไข่ฟองเดียว']);
+  m.look('cat',5,8,'แมวดำตัวผอมนั่งมองเธอนิ่ง ๆ ตาเหลืองเรืองในความมืด แล้วมันก็หันหน้าไปทางทิศตะวันออก');
+  m.look('tomb',16,12,'ผ้าแดงผูกกิ่งไผ่ ข้างล่างมีรอยมือเล็ก ๆ ประทับบนดิน ไม่ใช่มือคนโต',{k:'rock'});
+  m.o('mirror',16,6,{act:async()=>{await D('กระจกบานเก่าตั้งอยู่กลางป่า ใครเอามาทิ้งไว้ที่นี่','ในกระจก มีผู้หญิงผมยาวยืนอยู่ด้านหลังเธอ');shake(.8);SFX.scare();flash(300);await D('เธอหันกลับ — ไม่มีใคร');if(G.ghost&&G.ghost.st!=='dormant'){G.ghost.st='search';G.ghost.last={x:G.p.x,y:G.p.y};G.ghost.wt=0}}});
+  m.look('sign',26,16,'ป้ายไม้ผุ ๆ ชี้ไปทางตะวันออก: “ผู้ไม่ได้รับเชิญ… ไป”');
+}});
+
+defMap('witchhut',{name:'เรือนยายสร้อย',sub:'กลางป่าไผ่',w:14,h:10,floor:'=',dark:.4,tint:'20,8,10',plight:64,music:'lull',amb:{wind:.2,drone:.3},start:[7,8,0],
+build(m){
+  m.fill('W');m.rect(1,2,12,7,'=');m.rect(6,9,2,1,'=');m.o('flat',5,4,{w:4,h:3,c:'#5a2a3a',k:'rug'});
+  m.exit(6,9,2,1,'bamboo',30,16,3);
+  m.o('candle',2,3,{light:50});m.o('candle',11,3,{light:50});m.o('candle',6,3,{light:60});m.light(7,5,80,'255,170,90');
+  m.o('bed',1,6,{w:2,c:'#6a3a3a'});m.o('jar',12,6);m.look('jar',12,4,'ไหดองสมุนไพร กลิ่นเปรี้ยวฉุน มีบางอย่างลอยอยู่ข้างใน… อย่าถามเลย');
+  m.look('box',9,2,['ชั้นไม้เต็มไปด้วยตะกรุด ผ้ายันต์ และขวดเล็ก ๆ ทุกขวดมีชื่อคนเขียนด้วยลายมือเดียวกัน','ใบข้าวอ่านชื่อสุดท้ายบนชั้น แล้วรีบเบือนหน้าหนี'],{k:'tall',c:'#6a4a30',c2:'#4a3220'});
+  m.look('cat',3,5,'แมวสีขาวนอนขดอยู่ปลายเตียง มันหลับตา แต่หูกระดิกตามเสียงใบข้าว');
+  m.look('pic',4,2,'ผ้ายันต์ติดผนังเต็มไปหมด ทุกใบมีรอยไหม้ที่มุมเหมือนถูกอะไรบางอย่างแตะ');
+  m.look('pic',11,1,'หน้าต่างบานเล็ก ฝนเกาะกระจกเป็นสาย ข้างนอกมืดสนิท',{k:'window'});
+  const W0=m.npc('witch',7,4,{pal:PAL.witch,dir:0,act:async()=>{
+    if(F.ritual){await D('ยายสร้อย|“ไปหาแม่เธอเถอะ”');return}
+    if(F.allItems){await ritual();return}
+    const miss=TASKS.filter(t=>!F['got_'+t[0]]).map(t=>'• '+t[1]+' ('+t[2]+')');
+    await D('ยายสร้อย|“ยังไม่ครบ ขาด:”','ยายสร้อย|'+miss.join('\n'),'ยายสร้อย|“ถ้าติดอะไรก็ดูในสมุดบันทึก อย่าเสียเวลามายืนหน้าฉัน”')}});
+  m.trig(5,6,4,3,'witch1',async()=>{
+    A.set({drone:.5,wind:.15});
+    await D('ยายสร้อย|“ใครอนุญาตให้เข้ามา”','ใบข้าว|“ขอโทษค่ะ หนูชื่อใบข้าว หนูมาตามหาแม่ค่ะ”','ยายสร้อย|“ไม่รับ ไม่รับคนหายทั้งนั้น คนหายคือเรื่องของคนหาย กลับไป”','ใบข้าว|“ยี่สิบปีแล้วนะคะ”');
+    await D('เธอยื่นรูปถ่ายใบนั้นให้ ยายสร้อยรับไปมองเงียบ ๆ นานจนเทียนไหวสามรอบ','ยายสร้อย|“หน้าไม่มี… ชื่อไม่มี พรายกินความจำของคนหายเก่งนัก”','ยายสร้อย|“แต่ดูนี่ เด็กในรูป ไหล่ซ้ายมีรอยมือสีดำ รอยมือที่ไม่ใช่ของแม่”','ใบข้าว|“…หนูไม่เคยเห็นมาก่อนเลยค่ะ”','ยายสร้อย|“ผู้หญิงผมยาว ชุดขาวเปียกน้ำ — เธอเจอมันในป่าใช่ไหม มันไม่ได้ตามหาแม่เธอหรอก มันตามหาเธอ”');
+    await D('ยายสร้อย|“ก็ได้ ฉันจะทำให้ แต่พรายไม่ตามหาใครเปล่า ๆ ต้องมีของสี่อย่างที่ “ไม่เคยถูกใช้””','ยายสร้อย|“หนึ่ง เทียนไขที่ไม่เคยจุด จากวัดร้างริมน้ำ”','ยายสร้อย|“สอง รวงข้าวที่ไม่มีใครเก็บเกี่ยว จากนาร้างท้ายหมู่บ้าน”','ยายสร้อย|“สาม น้ำจากบ่อที่ไม่มีใครตัก จากบ้านร้างหลังหมู่บ้าน”','ยายสร้อย|“สี่ ด้ายแดงที่ยังจำมือคนเย็บ จากบ้านช่างเย็บผ้าที่ตายคาจักร”','ใบข้าว|“และผู้หญิงคนนั้น…”','ยายสร้อย|“มันจะตามเธอไปทุกที่ ที่มีของพวกนั้น เอาตะกรุดนี่ไปด้วย มันไม่ช่วยให้รอด แต่ทำให้ไอ้นั่นมองเห็นเธอช้าลงหน่อย”');
+    give('charm');F.tasks=1;F.night=1;F.bambooSafe=1;updTask();
+    await D('ยายสร้อย|“ถ้าตายก่อนเอาของมาครบ ฉันไม่ช่วยนะ”','ใบข้าว|“หนูไม่ตายหรอกค่ะ หนูยังไม่ได้เจอแม่”')});
+}});
+
+async function ritual(){
+  await D('ใบข้าว|“ครบแล้วค่ะ เทียน รวงข้าว น้ำ แล้วก็ด้าย”','ยายสร้อย|“อืม… ไม่คิดว่าเธอจะรอดกลับมาได้”');
+  for(const t of TASKS)take(t[0]);take('rustkey');
+  await fade(1,700);showScene('ritual');A.setMode('tense');A.set({drone:.6,wind:.2});await fade(0,900);
+  await D('ยายสร้อยวางเทียนทั้งสี่เล่มเป็นสี่ทิศ จุดไฟครั้งแรกในชีวิตของมัน','น้ำถูกรินลงชามไม้ รวงข้าวพาดข้างบน ส่วนด้ายแดงถูกผูกไว้ที่ข้อมือของใบข้าว','ยายสร้อย|“หลับตา แล้วนึกถึงเสียงของแม่เธอ จนกว่าจะได้ยินจริง ๆ”','ใบข้าว|“…ข้าวเอ๋ยข้าวน้อย รวงอ่อนของแม่…”','เปลวเทียนทั้งสี่เอนไปทางเดียวกัน ด้ายแดงบนข้อมือเธอตึงขึ้นช้า ๆ ชี้ไปทางเหนือ');
+  SFX.good();A.setMode('sad');
+  await D('ยายสร้อย|“เจอแล้ว… แม่เธอยังมีชีวิตอยู่”','ใบข้าว|(เข่าอ่อนจนต้องเกาะพื้น) “จริงเหรอคะ…”','ยายสร้อย|“หมู่บ้านดงเงียบ ขึ้นเหนือไปสามสิบกิโล หลังหมู่บ้านมีบ้านร้างอยู่กลางป่า”','ยายสร้อย|“แต่ฟังให้ดี ผีที่ตามเธอไม่ใช่ผีของที่นี่ มันคือเงาของบางอย่างที่แม่เธอเก็บไว้ในตัว มันรู้แล้วว่าเธอกำลังไปหา มันจะรอเธออยู่ที่นั่น”','ใบข้าว|“บางอย่างที่แม่เก็บไว้ในตัว…?”','ยายสร้อย|“เมื่อยี่สิบปีก่อนมีคน “แลก” เธอไว้กับสิ่งนั้น ฉันบอกได้แค่นี้ ที่เหลือแม่เธอควรเป็นคนบอกเอง”');
+  SFX.scare();flash(250);shake(.8);
+  await D('หน้าต่างบานเล็กของเรือน มีใบหน้าซีดขาวแนบกระจกอยู่','ยายสร้อย|“ไปเดี๋ยวนี้! ก่อนที่มันจะเข้ามา!”');
+  F.ritual=1;setQuest('');await fade(1,500);
+  A.setMode('sad');showScene('wall',0);A.set({wind:.1,drone:.3});await fade(0,700);
+  await D('ที่หมู่บ้านดงเงียบ ในบ้านร้างกลางป่า หญิงชราคนหนึ่งนั่งหันหน้าเข้าผนัง','มันกินชื่อหมู่บ้านของเธอไปก่อน');showScene('wall',1);SFX.scratch();
+  await D('แล้วกินชื่อเธอ');showScene('wall',2);SFX.scratch();await D('กินหน้าลูก');showScene('wall',3);SFX.scratch();await D('กินชื่อลูก');showScene('wall',5);SFX.scratch();
+  await D('เธอใช้เล็บขูดผนังทุกวัน เพื่อจำให้ได้ว่า','ฉันมีลูก  ฉันมีลูก  ฉันมีลูก  อย่าให้ลูกเข้ามาใกล้','คืนนี้เธอหยุดมือกะทันหัน ไม่รู้ทำไมอกถึงเจ็บ… เหมือนมีใครสักคนกำลังร้องเพลงอยู่ไกลแสนไกล');
+  await fade(1,700);showScene('bike');A.setMode('tense');A.set({wind:.3,drone:.5});await fade(0,500);
+  await D('ใบข้าวขับมอเตอร์ไซค์คันเก่าออกจากป่าไผ่ตอนดึก ถนนเปลี่ยวไร้ไฟ ข้างทางมีแต่ทุ่งนามืด ๆ','เธอบิดคันเร่ง ด้ายแดงที่ข้อมือกระตุกชี้ไปทางเหนือตลอดเวลา');
+  SFX.whisper();await wait(500);
+  await D('ใบข้าว|“แม่… รอหนูก่อนนะ หนูกำลังไปแล้ว”','ไกลออกไปข้างหน้า มีผู้หญิงคนหนึ่งยืนกลางถนน ผมยาวปรกหน้า','ใบข้าว|“…ไม่นะ”');
+  flash(900);SFX.thud();shake(1);A.setMode('none');A.set({});await fade(1,200);hideScene();
+  await startDream();
+}
+
+/* ================= STORY 3 : the four places ================= */
+const wakeGhost=(sp)=>{if(G.ghost&&G.ghost.st==='dormant'){G.ghost.st='patrol'}};
+const alertGhost=(aggro)=>{const g=G.ghost;if(g&&g.st!=='dormant'){g.st='search';g.last={x:G.p.x,y:G.p.y};g.wt=0;g.aggro=aggro||5;subtitle('… มันได้ยินแล้ว …',1800)}};
+
+/* ---------- A : ruined temple (candle) ---------- */
+defMap('ruin',{name:'วัดร้างริมน้ำ',sub:'ที่ซึ่งไม่มีเสียงสวดมานานแล้ว',w:30,h:24,floor:',',dark:.62,tint:'4,6,20',plight:50,fog:.55,ff:3,music:'tense',amb:{wind:.4,drone:.5,cric:.2},start:[14,22,2],
+build(m){
+  m.border('S',1);m.set(14,23,',');m.set(15,23,',');m.rect(1,19,28,1,'S');m.set(14,19,'p');m.set(15,19,'p');
+  m.rect(6,1,18,9,'S');m.rect(7,3,16,6,'-');m.set(14,9,'-');m.set(15,9,'-');m.rect(14,10,2,9,'p');
+  m.exit(14,23,2,1,'village',34,13,1);
+  m.ghost({x:8,y:12,patrol:[[8,12],[22,12],[22,16],[8,16],[14,12],[14,8],[10,5],[19,5],[14,8],[14,12]],sp:52,sight:92,dormant:!F.gateOpen});
+  m.o('gate',14,19,{w:2,open:!!F.gateOpen,solid:!F.gateOpen,act:async(o)=>{
+    if(F.gateOpen){return}
+    if(!has('rustkey')){await D('ประตูวัดถูกล่ามโซ่หนา ๆ ด้วยกุญแจสนิมเขรอะ','ใบข้าว|(ต้องมีกุญแจ… หลวงตาอาจจะมี)');return}
+    F.gateOpen=1;o.open=true;o.solid=false;rebuildBlk(G.map);SFX.door();wakeGhost();
+    await D('กุญแจสนิมหมุนฝืด ๆ โซ่ร่วงลงพื้นดังก้อง','ประตูเปิดออกช้า ๆ พร้อมเสียงเอี๊ยด… เหมือนวัดทั้งวัดกำลังตื่น');quest('เข้าไปในวัดร้าง หาเบาะแสวิธีเปิดหีบที่ซ่อนอยู่ในโบสถ์')}});
+  m.o('stupa',3,12,{w:2,h:2});m.o('stupa',25,12,{w:2,h:2});m.o('statue',9,14,{k:'broken'});m.o('statue',20,14,{k:'broken'});
+  for(const[x,y]of[[4,16],[25,16],[10,11],[19,17],[8,21],[22,21]])m.o('bush',x,y);
+  m.o('jar',8,7);m.o('jar',21,7);m.o('wood',7,17);m.o('tree',12,21,{k:'dead'});m.o('tree',17,21,{k:'dead'});m.o('tree',3,3,{k:'dead'});
+  m.light(14,5,70,'120,160,255');
+  m.o('box',2,15,{k:'tall',c:'#8a8a84',c2:'#5a5a54',act:async()=>{F.mur1=1;await D('ศิลาจารึกแตกครึ่ง เป็นภาพชายคนหนึ่งกอบน้ำจากแม่น้ำ','ใต้ภาพมีตัวอักษรเลือน: “เริ่มต้นจากสายน้ำ…” ท่อนที่เหลือหักหายไป','(บันทึกลงสมุดแล้ว)')}});
+  m.o('box',27,15,{k:'tall',c:'#8a8a84',c2:'#5a5a54',act:async()=>{F.mur2=1;await D('ภาพรวงข้าวสุกเหลืองกับดอกบัวบานในโคลน','“…น้ำหล่อเลี้ยงข้าว ข้าวสุกบานเป็นบัว…” อ่านได้เพียงเท่านี้','(บันทึกลงสมุดแล้ว)')}});
+  m.look('statue',9,14,'พระพุทธรูปไม่มีเศียร ผ้าแดงยังผูกที่คออยู่ — ไม่รู้ใครมาผูก',{k:'broken'});
+  m.look('tomb',5,20,'กองกระดูกหมาไม่ใช่… กระดูกเล็ก ๆ ของเด็กวางเรียงเป็นรูปวงกลม ใบข้าวถอยออกมาช้า ๆ',{k:'rock'});
+  const altars=[];const ORDER=['water','rice','lotus','fire'];
+  const mkAlt=(x,k)=>{const o=m.o('altar',x,4,{k,on:!!F.altarOK});o.act=async()=>{
+    if(F.altarOK){await D('(แท่นหินเย็นเฉียบ ไม่มีอะไรเกิดขึ้นอีกแล้ว)');return}
+    const seq=F.seq||(F.seq=[]);
+    if(k===ORDER[seq.length]){seq.push(k);o.on=true;SFX.chime();
+      if(seq.length===4){F.altarOK=1;SFX.good();shake(.6);rebuildBlk(G.map);await D('แท่นบูชาทั้งสี่ส่องแสงนวลขึ้นพร้อมกัน','พื้นหินกลางห้องเลื่อนออก เผยเทียนไขเล่มเหลืองซีดวางอยู่เล่มเดียว — เหมือนไม่เคยถูกจุด');quest('เก็บเทียนไขกลางโบสถ์')}
+    }else{seq.length=0;for(const a of altars)a.on=false;SFX.bad();shake(.7);await D('แท่นสั่นสะเทือน เสียงหินครูดดังลั่นไปทั่ววัด','ใบข้าว|(ผิดลำดับ… เสียงนั้นต้องดังไปไกลแน่)');alertGhost(6)}
+  };altars.push(o)};
+  mkAlt(9,'fire');mkAlt(12,'water');mkAlt(17,'lotus');mkAlt(20,'rice');
+  m.o('box',14,3,{k:'tall',c:'#8a8a84',c2:'#5a5a54',act:async()=>{F.mur3=1;await D('ภาพพระพุทธรูปทรงถือประทีป แสงสว่างสาดออกจากมือ','“…ปลายทางคือแสงไฟ” ข้อความท่อนสุดท้าย','เหนือภาพมีแท่นบูชาสี่แท่น: น้ำ ข้าว ดอกบัว ไฟ — เรียงสลับกันอยู่','(บันทึกลงสมุดแล้ว)')}});
+  m.o('item',14,6,{c:'#ffe9a0',spark:1,show:()=>F.altarOK&&!F.got_candle,act:async()=>{
+    give('candle');F.got_candle=1;updTask();
+    await D('เทียนไขเล่มนั้นเย็นเหมือนน้ำแข็ง ไม่มีรอยไส้เทียนไหม้เลยสักนิด','จู่ ๆ ทั้งวัดก็เงียบ — ไม่มีลม ไม่มีจิ้งหรีด');SFX.scare();shake(.6);A.setMode('chase');
+    spawnGhost(14,16,{st:'chase',sp:56,sight:100,patrol:[[14,12],[14,8],[8,12],[22,12]]});G.grace=1.6;
+    await D('ใบข้าว|(มันมาแล้ว… หาที่ซ่อนก่อน แล้วค่อยหนีออกทางประตู)')}});
+}});
+
+/* ---------- B : haunted rice field (rice ear) ---------- */
+defMap('field',{name:'นาร้างท้ายหมู่บ้าน',sub:'ข้าวขึ้นเองทั้งที่ไม่มีใครปลูก',w:32,h:26,floor:'Y',dark:.6,tint:'6,10,10',plight:52,fog:.45,ff:14,music:'tense',amb:{wind:.5,cric:.7,drone:.35},start:[15,1,0],
+build(m){
+  m.fill('Y');const C=(x,y,w,h)=>m.rect(x,y,w,h,'r');
+  C(14,0,2,7);C(4,5,24,2);C(4,5,2,16);C(26,5,2,16);C(10,10,12,2);C(15,10,2,6);C(11,14,10,6);C(4,19,24,2);C(8,7,2,3);C(20,7,2,3);C(22,12,5,2);
+  m.exit(14,0,2,1,'village',17,24,2);
+  m.ghost({x:15,y:6,patrol:[[15,2],[15,6],[26,6],[26,19],[5,19],[5,6],[15,6],[15,12],[15,17],[15,12]],sp:52,sight:90});
+  for(const[x,y]of[[8,5],[22,6],[4,9],[26,14],[12,20],[24,19],[16,12],[13,15],[18,17]])m.o('hay',x,y);
+  m.o('sign',13,2,{act:async()=>{F.rhyme=1;await D('ป้ายไม้ปักหน้านา มีบทกลอนเขียนด้วยถ่าน:','“แดงก่อนแรกตะวัน  เขียวตามต้นข้าว\nฟ้าสางยามสาย  เหลืองสุดท้ายยามค่ำ”','(บันทึกลงสมุดแล้ว)')}});
+  const sc=(x,y,c,k,n,name)=>m.o('scare',x,y,{c,act:async()=>{F[k]=n;await D('หุ่นไล่กาตัวนี้ผูกผ้า'+name+' ป้ายไม้ห้อยคอเขียนว่า “เลข '+n+'”','หัวฟางของมันหันมาทางเธอ… ตั้งแต่เมื่อไหร่?','(บันทึกลงสมุดแล้ว)')}});
+  sc(4,13,'#d33','sc_r',7,'สีแดง');sc(26,9,'#3a3','sc_g',2,'สีเขียว');sc(9,19,'#38c','sc_b',9,'สีฟ้า');sc(21,5,'#dc3','sc_y',4,'สีเหลือง');
+  m.o('lamp',13,16,{light:56});m.o('lamp',19,16,{light:56});
+  m.o('box',15,17,{w:2,c:'#7a5a38',c2:'#4a3220',spark:1,act:async()=>{
+    if(F.got_rice){await D('(หีบว่างเปล่า)');return}
+    if(!F.chestOpen){await D('หีบไม้ใบเก่าล็อกด้วยกุญแจรหัสสี่หลัก');const r=await codeLock(4,'7294','กุญแจรหัสบนหีบ');if(r===null)return;if(!r){await D('กุญแจไม่ขยับ… รหัสไม่ถูก');return}
+      F.chestOpen=1;SFX.door();await D('หีบเปิดออก ข้างในมีรวงข้าวสีทองรวงเดียวเรืองแสงอ่อน ๆ')}
+    give('rice');F.got_rice=1;updTask();
+    await D('ทุกต้นข้าวในนาหยุดไหวพร้อมกัน','หุ่นไล่กาทั้งสี่ตัว… หันมาทางเธอ');SFX.scare();shake(.8);A.setMode('chase');
+    spawnGhost(15,11,{st:'chase',sp:56,sight:100,patrol:[[15,12],[15,6],[26,6]]});G.grace=1.4;await D('ใบข้าว|(หนีออกจากนา… ไปทางที่มาเลย!)')}});
+  m.look('tomb',22,13,'ต้นข้าวตรงนี้ทับกันเป็นวงกลม เหมือนมีใครนอนอยู่เมื่อไม่นานมานี้',{k:'rock'});
+  m.look('box',8,8,'กระท่อมผุพังหลังหนึ่งในซอกนา ข้างในมีหม้อดินใบเดียว และไข่ฟองเดียวที่เปื่อยจนเป็นสีเทา',{c:'#7a5a38',c2:'#4a3220'});
+}});
+
+/* ---------- C : abandoned house with the well (water) ---------- */
+defMap('oldhouse',{name:'บ้านร้างริมคลอง',sub:'บ้านที่ไม่มีใครกล้าอยู่',w:30,h:18,floor:',',dark:.64,tint:'6,4,14',plight:50,fog:.3,music:'tense',amb:{wind:.35,drone:.45,cric:.3},start:[5,15,2],
+build(m){
+  m.fill(',');m.border('T',1);m.room(1,1,17,16,'=','W');m.rect(9,3,1,13,'W');m.set(9,9,'=');m.set(9,10,'=');m.set(5,16,'=');m.set(6,16,'=');m.set(17,9,'=');m.set(17,10,'=');m.set(5,17,',');m.set(6,17,',');
+  m.exit(5,17,2,1,'village',27,21,2);
+  m.ghost({x:12,y:9,patrol:[[5,5],[5,13],[7,9],[12,9],[13,13],[13,5],[12,9],[8,9],[20,9],[25,12],[20,9]],sp:52,sight:92});
+  m.o('box',4,6,{w:3,c:'#6a4a30',c2:'#4a3220'});m.o('bed',3,12,{w:2,c:'#6a4a4a'});m.o('bench',5,9,{w:2});m.o('stove',15,4);m.o('jar',10,4);m.o('wardrobe',16,13);m.o('box',12,8,{w:2,c:'#8a6a44',c2:'#5a3d27'});
+  m.light(15,4,48,'255,110,40');m.o('candle',3,4,{light:30});
+  m.look('pic',4,2,['รูปครอบครัวในกรอบไม้ ทุกใบหน้าถูกขูดออกด้วยของแหลม','เหลือเพียงเด็กหญิงตัวเล็กที่ไม่ถูกแตะต้อง — ยิ้มอยู่คนเดียว']);
+  m.look('box',2,4,'ชั้นเก็บของว่างเปล่า มีแต่รอยนิ้วมือเล็ก ๆ บนฝุ่น',{k:'tall',c:'#6a4a30',c2:'#4a3220'});
+  m.o('box',12,3,{k:'tall',c:'#6a4a30',c2:'#4a3220',spark:1,act:async()=>{if(F.hasBottle||F.got_water){await D('(ตู้ว่างเปล่าแล้ว)');return}F.hasBottle=1;give('bottle');await D('ในตู้กับข้าวมีขวดแก้วใสใบหนึ่งวางอยู่ — สะอาดผิดปกติ เหมือนมีคนเพิ่งล้าง')}});
+  m.o('item',14,12,{c:'#9ab',show:()=>!F.hasBucket&&!F.got_water,act:async()=>{F.hasBucket=1;give('bucket');await D('ถังสังกะสีเก่า ๆ วางคว่ำอยู่ใต้หน้าต่าง ก้นถังมีรอยเล็บข่วนเป็นวง')}});
+  m.o('box',24,6,{k:'tall',c:'#6a4a30',c2:'#4a3220',spark:1,act:async()=>{if(F.hasRope||F.got_water){await D('(ตู้เก็บของข้างเพิงว่างเปล่า)');return}F.hasRope=1;give('rope');await D('ในตู้ข้างเพิงมีเชือกป่านม้วนใหญ่ เส้นเชือกยังเปียกอยู่')}});
+  m.rect(23,2,5,2,'R');m.rect(23,4,5,2,'W');
+  m.o('well',22,10,{k:'rope',act:async()=>{
+    if(F.got_water){await D('(บ่อนี้ว่างเปล่า…)');return}
+    const need=['rope','bucket','bottle'].filter(i=>!has(i));
+    if(need.length){await D('บ่อเก่าลึกจนมองไม่เห็นก้น กลิ่นอับเย็นลอยขึ้นมา','ใบข้าว|“ต้องมี '+need.map(i=>ITEMS[i][0]).join(' กับ ')+'”');return}
+    await D('เธอผูกเชือกเข้ากับถัง หย่อนลงไปเงียบ ๆ เสียงถังกระทบน้ำดังก้องจากเบื้องล่าง');SFX.splash();await wait(500);
+    await D('เชือกตึงขึ้น… มีบางอย่างดึงอยู่ข้างล่าง');SFX.creak();shake(.6);
+    await D('มือซีดขาวมือหนึ่ง เกาะขอบถังขึ้นมาจากความมืด');SFX.scare();flash(200);await D('ใบข้าว|(ดึง! ดึงเร็ว ๆ!)');
+    take('rope');take('bucket');take('bottle');give('water');F.got_water=1;updTask();
+    spawnGhost(27,15,{st:'chase',sp:56,sight:100,patrol:[[20,9],[12,9],[5,9]]});G.grace=1.4;A.setMode('chase');
+    await D('น้ำเย็นเฉียบจนปวดฟัน เธอรีบรินใส่ขวดแล้วปิดจุก','เสียงนับเลขดังมาจากทุกทิศ — “…เก้าสิบเก้า…”')}});
+  m.o('wood',19,3);m.o('wood',27,14);m.o('bush',20,14);m.o('bush',27,8);m.o('tree',26,11,{k:'dead'});m.o('tree',20,5,{k:'dead'});
+  m.look('tomb',24,13,'หลุมเล็ก ๆ ที่ใครสักคนขุดไว้แล้วกลบไม่เสร็จ มีรองเท้าเด็กข้างเดียวโผล่ขึ้นมา',{k:'rock'});
+}});
+
+/* ---------- D : tailor's house (red thread) ---------- */
+defMap('tailor',{name:'บ้านช่างเย็บผ้า',sub:'ที่ซึ่งจักรยังคงดังอยู่',w:20,h:13,floor:'=',dark:.62,tint:'12,6,10',plight:52,music:'tense',amb:{drone:.5,wind:.15},start:[9,11,2],
+build(m){
+  m.fill('W');m.rect(1,2,18,10,'=');m.rect(12,2,1,10,'W');m.set(12,6,'=');m.set(12,7,'=');m.set(9,12,'=');m.set(10,12,'=');
+  m.exit(9,12,2,1,'village',7,21,2);
+  m.ghost({x:5,y:6,patrol:[[3,5],[10,5],[10,10],[3,10],[11,6],[15,6],[15,9],[11,6]],sp:52,sight:92});
+  const mach=(x)=>m.o('sewing',x,3,{act:async()=>{await D('จักรเย็บผ้าเก่า ๆ ตัวหนึ่ง ล้อหมุนช้า ๆ ทั้งที่ไม่มีใครเหยียบ','เสียงมันแผ่วเหมือนเสียงแม่เย็บผ้าตอนเธอนอนหนุนตักเมื่อนานมาแล้ว','ใบข้าว|(…แม่)')}});
+  mach(2);mach(5);mach(8);
+  m.o('box',4,7,{w:3,c:'#9a7a50',c2:'#6a4a30',act:async()=>{F.ledger06=1;await D('โต๊ะตัดผ้ามีสมุดบัญชีเปิดค้างไว้ บรรทัดแรกสุดจดว่า “ลูกค้ารายแรก — เมื่อเดือน 06 ได้ค่าแรงเย็บชุดผ้าไหม”','(บันทึกลงสมุดแล้ว)')}});
+  m.o('pic',10,1,{act:async()=>{F.cal14=1;await D('ปฏิทินเก่าเก็บค้างหลายปี เดือนหนึ่งถูกวงด้วยปากกาแดง','ตัวเลขที่ถูกวง: 14  ใต้ตัวเลขเขียนว่า “วันที่ฉันเริ่มเป็นช่างเย็บผ้า”','(บันทึกลงสมุดแล้ว)')}});
+  m.look('statue',10,9,'หุ่นลองเสื้อผ้าไม่มีหัว สวมชุดผ้าไหมสีแดงเก่า ๆ ชายผ้าเปียกชื้นอย่างประหลาด');
+  m.look('box',1,5,['ชั้นม้วนผ้าหลายสิบม้วน ทุกม้วนมีกลิ่นสาบเหมือนคนเพิ่งจากไป','ม้วนล่างสุดมีลายดอกข้าวละเอียด ใบข้าวลูบมันนานกว่าที่ตั้งใจ'],{k:'tall',c:'#7a5a38',c2:'#4a3220'});
+  m.o('bench',6,10,{w:2});m.o('jar',11,3);m.o('wardrobe',13,3);m.o('bed',15,8,{w:2,hide:1,c:'#6a4a5a'});
+  m.o('box',14,3,{c:'#7a5a38',c2:'#4a3220',spark:1,act:async()=>{F.tdiary=1;await D('บนโต๊ะข้างเตียงมีสมุดไดอารี่เล่มเล็กเปิดค้างอยู่','“…ฉันตั้งรหัสหีบไว้ที่ปลายเตียง จำง่าย ๆ คือ วัน แล้วตามด้วยเดือน ของวันที่ฉันได้เป็นช่าง และได้ค่าแรงครั้งแรก”','(บันทึกลงสมุดแล้ว)')}});
+  m.o('candle',16,3,{light:44});m.light(5,6,50,'255,150,90');
+  m.o('box',17,9,{c:'#5a3d27',c2:'#3a2818',spark:1,act:async()=>{
+    if(F.got_thread){await D('(หีบว่างเปล่า)');return}
+    if(!F.trunkOpen){await D('หีบไม้ใบเล็กล็อกด้วยกุญแจรหัสสี่หลัก');const r=await codeLock(4,'1406','กุญแจรหัสบนหีบ');if(r===null)return;if(!r){await D('กุญแจไม่ขยับ… รหัสไม่ถูก');return}
+      F.trunkOpen=1;SFX.door();await D('ในหีบมีกระสวยด้ายแดงสดอยู่อันเดียว ปลายด้ายยังคาอยู่ที่เข็มเหมือนเพิ่งเย็บค้างไว้เมื่อวาน')}
+    give('thread');F.got_thread=1;updTask();
+    await D('จักรเย็บผ้าทั้งสามตัวเริ่มทำงานพร้อมกัน — ก๊อกแก๊ก ก๊อกแก๊ก ก๊อกแก๊ก');SFX.scare();shake(.8);A.setMode('chase');
+    for(let i=0;i<4;i++){SFX.knock();await wait(250)}
+    spawnGhost(5,6,{st:'chase',sp:56,sight:100,patrol:[[10,5],[10,10],[15,6]]});G.grace=1.4;await D('ใบข้าว|(มันอยู่ห้องข้างหน้า… ออกไปให้ได้!)')}});
+}});
+
+/* ================= STORY 4 : dream / hospital ================= */
+async function startDream(){
+  F.dream=1;await enterMap('dream',8,7,0);await fade(0,1400);
+  await D('ทุกอย่างขาวโพลน… แล้วกลิ่นควันฟืนกับไข่ทอดก็ลอยมา','เธอลืมตา มือของเธอเล็กลง เตี้ยลง','นี่ไม่ใช่โรงพยาบาล — นี่คือบ้านหลังเก่า');
+  setQuest('เดินสำรวจบ้านในฝัน คุยกับแม่ ดูของต่าง ๆ (0/4)');
+}
+const dreamCount=()=>['d_egg','d_braid','d_song','d_rule'].filter(k=>F[k]).length;
+async function afterMemory(){
+  const n=dreamCount();if(n<4){setQuest(`เดินสำรวจบ้านในฝัน (${n}/4)`);return}
+  F.dEve=1;G.map.dark=.5;G.map.tint='40,6,6';G.map.wash=null;A.setMode('tense');A.set({drone:.6,wind:.2});SFX.thud();shake(.5);
+  await D('ตะวันตกดินไปแล้วโดยไม่รู้ตัว บ้านมืดลงเรื่อย ๆ','…เสียงรองเท้าหนัก ๆ ดังขึ้นหน้าบ้าน พร้อมเสียงตะโกนเมาแอ๋ที่ฟังไม่เป็นภาษา','แม่|(เสียงเบาที่สุดเท่าที่เคยได้ยิน) “ใบข้าว… ซ่อนแอบนะลูก”');
+  quest('วิ่งไปซ่อนในตู้เสื้อผ้า! (มุมขวาบน)');
+}
+async function wardrobeScene(){
+  await fade(1,500);showScene('wardrobe');A.setMode('none');A.set({drone:.7});await fade(0,700);
+  await D('ในตู้แคบและมืด มีกลิ่นผ้าเก่ากับกลิ่นไม้','เสียงประตูกระแทก เสียงของหล่นแตก เสียงตะโกนที่ฟังไม่เป็นภาษา','แม่|(เสียงนุ่มเหมือนทุกคืน) “ไม่เป็นไรจ้ะ ไม่เป็นไร… เล่นกันอยู่เฉย ๆ”');SFX.thud();
+  await D('เด็กหญิงเอามือปิดหู แล้วนับ — เหมือนที่แม่สอน','ใบข้าว|“หนึ่ง… สอง… สาม… สี่…”');SFX.thud();
+  await D('ใบข้าว|“สิบเอ็ด… สิบสอง… สิบสาม…”','มีเสียงอื่นดังขึ้น — แต่ไม่มีเสียงร้อง แม่ไม่ร้องเลยสักคำ');SFX.thud();
+  await D('ใบข้าว|(แม่ไม่ร้อง… แปลว่าแม่ไม่เป็นไร… แม่กำลังเล่นอยู่)','ใบข้าว|“ห้าสิบ… ห้าสิบเอ็ด… ห้าสิบสอง…”');
+  A.set({});await D('แล้วทุกอย่างก็เงียบ… นานจนเธอนับต่อไม่ไหว');
+  await fade(1,700);hideScene();F.d_hid=1;
+  const mom=G.map.npcs.find(n=>n.id==='mom');[mom.x,mom.y]=tp(13,4);mom.dir=3;G.p.x=14*16+8;G.p.y=4*16+14;G.p.dir=1;
+  G.map.dark=.25;G.map.tint='30,20,10';A.setMode('sad');A.set({wind:.1});await fade(0,800);
+  await D('ประตูตู้เปิดออกช้า ๆ','แม่|“เจอแล้ว… ดวงใจของแม่”','มีรอยเลือดแห้งที่มุมปากแม่ แม่ยิ้มแล้วเอาแขนเสื้อเช็ดออกอย่างรวดเร็ว','ใบข้าว|“แม่เจ็บไหม”','แม่|“ไม่เจ็บเลยจ้ะ แม่ชนะซ่อนแอบทุกครั้งอยู่แล้ว”','แม่|“แม่ขอโทษนะ… ที่หนูต้องซ่อนเก่งขนาดนี้”');
+  await D('หลังคืนนั้น พ่อไม่เคยกลับมาที่บ้านอีก','บ้านเรามีกันสองคน — แต่แม่ยังร้องเพลงทุกคืน เหมือนไม่เคยมีอะไรเกิดขึ้น');
+  await note('สมุดบันทึกของใบข้าว','เมื่อโตขึ้นหนูถึงรู้\nว่าเกมซ่อนแอบของเรา ไม่ใช่เกม\n\nแม่ซ้อมให้หนูเอาตัวรอด\nด้วยวิธีเดียวที่แม่คิดออก\nคือทำให้มันเป็นเรื่องสนุก\n\nแม่จ๋า… หนูไม่โกรธแม่เลย\nหนูแค่อยากเป็นคนหาแม่เจอบ้าง\nสักครั้ง');
+  await fade(1,900);showScene('path');A.setMode('sad');await fade(0,900);
+  await D('ในฝัน ภาพเหมือนเมื่อเช้าวันนั้นกลับมา แม่เดินถอยหลังไปไกลขึ้นเรื่อย ๆ','เธอพยายามวิ่งตาม แต่ขาเล็ก ๆ ก้าวไม่ออก','…ใบข้าว… ใบข้าว…');
+  A.set({hum:.9});await D('เสียงเรียกดังขึ้นจากที่ไหนสักแห่งเหนือหัว พร้อมเสียงฮัมเพลงที่คุ้นเคยจนเจ็บอก','“ข้าวเอ๋ย… ข้าวน้อย… รวงอ่อนของแม่…”');
+  await fade(1,1200);hideScene();A.set({});F.hosp=1;setQuest('');
+  await enterMap('hospital',4,5,0);await fade(0,1600);
+  await D('เธอลืมตาขึ้นช้า ๆ เพดานสีขาวหม่น กลิ่นยาฆ่าเชื้อ เสียงเครื่องวัดชีพจรดังเป็นจังหวะ','ใบข้าว|“…ที่นี่ที่ไหน”','ด้ายแดงที่ข้อมือยังอยู่ — ปลายด้ายตึงเล็กน้อย ชี้ไปทางประตูห้อง');
+  setQuest('เดินออกไปดูที่ทางเดินหน้าห้อง');
+}
+
+defMap('dream',{name:'ในฝัน',sub:'บ้านหลังเก่า',w:16,h:10,floor:'=',kid:true,dark:.18,tint:'30,20,10',wash:'rgba(230,190,130,.2)',plight:100,music:'sad',amb:{wind:.1},start:[8,7,0],
+build(m){
+  m.fill('W');m.rect(1,2,14,7,'=');m.o('flat',5,6,{w:4,h:2,c:'#6a4a3a',k:'rug'});
+  m.o('stove',2,3);m.o('candle',10,3,{light:60});m.light(8,5,100,'255,190,110');
+  m.o('pic',2,1,{k:'window',c:'#2a3050'});m.o('pic',11,1,{k:'window',c:'#2a3050'});
+  const blocked=async()=>{await D('แม่|“ไม่ใช่ตอนนี้ลูก… ซ่อนแอบก่อน”')};
+  m.o('box',4,5,{w:2,c:'#8a6a44',c2:'#5a3d27',spark:1,act:async()=>{
+    if(F.dEve&&!F.d_hid){await blocked();return}if(F.d_egg){await D('(จานไข่ฟองเดียว ยังอุ่นอยู่)');return}
+    await D('บนโต๊ะมีจานไข่ทอดฟองเดียว วางตรงที่นั่งของเธอ','แม่|“กินเลยลูก แม่ไม่ชอบกินไข่จ้ะ”','ใบข้าว|“ทำไมแม่ไม่ชอบ”','แม่|“เพราะแม่อิ่มแล้ว… อิ่มเพราะนั่งดูหนูกินไง”');F.d_egg=1;SFX.chime();
+    await note('สมุดบันทึกของใบข้าว','ปีที่สิบเอ็ด\nวันนี้หนูทอดไข่ฟองเดียวกินเองเป็นครั้งแรก\n\nไข่อร่อยมาก\nหนูเพิ่งรู้\nแล้วก็เพิ่งรู้อีกอย่าง\n\nแม่ไม่เคยไม่ชอบกินไข่เลย');await afterMemory()}});
+  m.o('sewing',8,3,{act:async()=>{await D('จักรเย็บผ้าตัวเก่าของแม่ ด้ายสีแดงยังค้างอยู่ที่เข็ม','แม่เย็บชุดให้คนทั้งหมู่บ้าน แต่เสื้อของเธอเอง ปะแล้วปะอีก')}});
+  m.o('bed',12,3,{w:2,c:'#7a8aa8',spark:1,act:async()=>{
+    if(F.dEve&&!F.d_hid){await blocked();return}if(F.d_song){await D('(หมอนยังอุ่นอยู่)');return}
+    await fade(1,500);showScene('lamp');await fade(0,700);
+    await D('คืนนั้นแม่เย็บผ้าถึงตีสอง โดยมีเธอนอนหนุนตัก เสียงจักรดังเป็นจังหวะเหมือนเพลงกล่อมเด็ก','แม่|“ข้าวเอ๋ยข้าวน้อย รวงอ่อนของแม่\nลมแรงอย่าแพ้ ฝนมาอย่ากลัว\nค่ำไหนมืดนัก มองไม่เห็นตัว\nร้องเพลงนี้รัว ๆ แม่จะหาเจอ”','ใบข้าว|“แม่ แล้วถ้าแม่หลงล่ะ”','แม่|(หัวเราะเบา ๆ) “งั้นหนูก็ต้องเป็นคนมาหาแม่”');
+    await fade(1,500);hideScene();await fade(0,600);F.d_song=1;SFX.chime();
+    await note('สมุดบันทึกของใบข้าว','มีคืนหนึ่งหนูถามแม่ว่า\n“ถ้าแม่หลงล่ะ”\n\nแม่ตอบว่า “งั้นหนูก็ต้องเป็นคนมาหาแม่”\n\nหนูเลยตั้งใจไว้ตั้งแต่ตอนนั้น\nว่าถ้าวันไหนแม่หลง\nหนูจะเป็นคนไปหา\nให้ได้');await afterMemory()}});
+  m.o('wardrobe',14,3,{act:async()=>{
+    if(F.dEve&&!F.d_hid){await wardrobeScene();return}if(F.d_rule){await D('(ตู้เสื้อผ้าไม้เก่า กลิ่นแป้งฝุ่นกับกลิ่นแม่)');return}
+    await D('แม่|“มานี่ลูก แม่สอนกติกาซ่อนแอบแบบใหม่ให้”','แม่|“วันไหนที่แม่บอกว่า ‘ซ่อน’ หนูต้องเข้าตู้ไปเงียบ ๆ แล้วนับ ห้ามออกจนกว่าแม่จะมาเปิดเอง ไม่ว่าจะได้ยินอะไร”','ใบข้าว|“ถ้าได้ยินเสียงแม่ร้องล่ะ”','แม่|“แม่ไม่ร้องหรอก แม่เก่งซ่อนแอบจะตาย”');F.d_rule=1;SFX.chime();
+    await note('สมุดบันทึกของใบข้าว','หนูจำกติกานั้นได้แม่นกว่าเนื้อเพลง\n\nเมื่อมีเสียงหนัก ๆ หน้าบ้าน\nให้ซ่อน\nเมื่อมีเสียงอะไรแตก\nให้นับ\n\nเมื่อไม่มีเสียงแม่ร้อง\nให้เชื่อว่าแม่ไม่เป็นไร');await afterMemory()}});
+  m.npc('mom',8,4,{pal:PAL.mom,dir:0,act:async()=>{
+    if(F.dEve&&!F.d_hid){await blocked();return}
+    if(F.d_hid){await D('แม่|“มานี่ลูก ให้แม่กอดหน่อย”');return}
+    if(F.d_braid){await D('แม่|“ไปเล่นเถอะ แม่เย็บผ้าอยู่”');return}
+    await D('แม่|“มานี่ ให้แม่ถักเปียให้ใหม่ ซนจนหลุดหมดแล้ว”','มือของแม่อุ่นและเร็ว แม่ถักเปียให้นานกว่าทุกวัน แล้วติดกระดุมเสื้อให้ แกะออก แล้วติดใหม่','ใบข้าว|“แม่ ทำไมติดสองรอบ”','แม่|“…อยากจับลูกนานอีกนิดน่ะ”');F.d_braid=1;SFX.chime();
+    await note('สมุดบันทึกของใบข้าว','เปียของแม่แน่นที่สุดในโลก\nหนูเคยลองถักเองตั้งหลายปี\nก็ไม่เหมือนเลย\n\nวันนี้หนูตัดผมสั้นแล้ว\nเพราะไม่มีใครถักเปียให้เหมือนแม่');await afterMemory()}});
+}});
+
+/* ---------- hospital ---------- */
+let phoneTimer=0;
+function startPhone(){clearInterval(phoneTimer);phoneTimer=setInterval(()=>{if(G.mapId==='hospital'&&G.mode==='play'&&!G.menu&&!G.ui&&F.hPhone&&!F.hAnswered&&!G.dead){SFX.phone();if(Math.random()<.5)subtitle('… รับสิ …',1500)}else if(F.hAnswered||G.mapId!=='hospital')clearInterval(phoneTimer)},2600)}
+async function nurseScene(){
+  killGhost();G.map.dark=.4;G.map.tint='4,14,18';A.setMode('hosp');A.set({drone:.2});F.nurseShow=1;SFX.thud();
+  await D('ใบข้าววิ่งสุดแรง… จนชนเข้ากับใครบางคนอย่างจัง เธอล้มลงบนพื้นเย็นเฉียบ','พยาบาล|“ตายแล้ว! คุณตื่นแล้วเหรอคะ เดินมาถึงนี่ได้ยังไง”','ใบข้าว|“ผู้หญิง… มีผู้หญิงผมยาว—”','พยาบาล|“ผู้หญิงที่ไหนคะ ไม่เห็นมีใครเลย”','ทางเดินที่เธอวิ่งผ่านมา ว่างเปล่าจนน่ากลัว ไฟทุกดวงกลับมาติดเหมือนไม่เคยดับ');
+  await D('พยาบาล|“โชคดีนะคะที่รถชนไม่แรง ไม่งั้นคงเจ็บหนักแน่ ๆ มีแค่รอยช้ำ เดี๋ยวก็หาย ทางคู่กรณีเขาจ่ายค่ารักษาให้แล้วด้วยนะคะ”');
+  const i=await ask('ใบข้าวกำมือที่ข้อมือไว้แน่น ด้ายแดงชี้ไปทางเหนือ…',['“พรุ่งนี้หนูขอออกจากโรงพยาบาลค่ะ”','“ที่นี่คือที่ไหนคะ”']);
+  if(i===1)await D('พยาบาล|“โรงพยาบาลส่งเสริมสุขภาพตำบล… ดงเงียบค่ะ”','ใบข้าว|“ดงเงียบ… (ใจเต้นแรง) งั้นพรุ่งนี้หนูขอออกค่ะ หนูต้องไปหาแม่”');else await D('ใบข้าว|“หนูต้องไปหาแม่ค่ะ ต้องไปให้เร็วที่สุด”');
+  await D('พยาบาล|“แม่ของคุณเหรอคะ…”','ใบหน้าของพยาบาลเริ่มเบี้ยว ตาข้างหนึ่งไหลลงมาที่แก้ม รอยยิ้มกว้างขึ้นเรื่อย ๆ จนถึงใบหู');
+  showScene('ghostface');SFX.scare();shake(1);flash(300);await D('พยาบาล|“…แม่…ของ…คุณ… ไม่…อยู่…ที่…นั่น…แล้ว…”');
+  await fade(1,300);hideScene();A.set({hum:.9});A.setMode('sad');
+  await D('ทุกอย่างมืดลง','…ใบข้าว… ใบข้าว…','เสียงแม่เรียกเธออยู่ ทั้งที่เธอยังหลับตา… พร้อมเสียงฮัมเพลงเดิมที่แสนจะเบา');
+  F.hMorning=1;F.hDark=0;A.set({});await enterMap('hospital',4,5,0);await fade(0,1800);
+  await D('เธอตื่นขึ้นมาในห้องพักผู้ป่วยที่ไม่มีใครอยู่เลย แสงเช้าลอดผ่านผ้าม่านสีเขียวซีด','ความรู้สึกว่างเปล่าและเหงาถาโถมเข้ามาเหมือนทุกเช้าที่ผ่านมา','ใบข้าว|“…ไปต่อดีกว่า แม่รออยู่”');
+  quest('ไปเคาน์เตอร์พยาบาลที่ทางเดิน ขอออกจากโรงพยาบาล');
+}
+defMap('hospital',{name:'รพ.สต. ดงเงียบ',sub:'กลางดึก · ห้องผู้ป่วย',w:28,h:14,floor:'w',start:[4,5,0],
+cfg(){return F.hMorning?{dark:0,wash:'rgba(190,210,220,.08)',music:'hosp',amb:{wind:.05}}:{dark:.46,tint:'4,14,18',plight:70,music:'hosp',amb:{drone:.25}}},
+build(m){
+  m.fill('w');m.rect(1,2,8,6,'h');m.rect(9,4,17,3,'h');m.set(26,4,'h');m.set(26,5,'h');m.set(26,6,'h');
+  m.exit(26,4,1,3,'village2',28,12,1,async()=>{if(!F.hDischarged){await D('ใบข้าว|(ประตูใหญ่ล็อกอยู่… ต้องแจ้งเคาน์เตอร์พยาบาลก่อน)');return true}});
+  m.o('bed',2,4,{w:2,c:'#dfe6e8'});m.o('box',4,3,{c:'#c8d0cc',c2:'#8e9b98',act:async()=>{await D('บนโต๊ะข้างเตียงมีแฟ้มประวัติผู้ป่วย ชื่อ “ใบข้าว” ผลตรวจ: ฟกช้ำเล็กน้อย ปกติดี','ช่อง “ผู้ติดต่อฉุกเฉิน” ว่างเปล่า เหมือนทุกที่ที่เธอเคยกรอก')}});
+  m.o('pic',5,1,{k:'window',c:'#8aa0b0'});m.look('pic',8,1,'ปฏิทินโรงพยาบาลวงวันขึ้น 15 ค่ำไว้ — และมีข้อความเล็ก ๆ ใต้นั้น: “ห้ามรับสายหลังเที่ยงคืน”',{});
+  m.light(12,5,56,'170,255,230');m.light(18,5,56,'170,255,230');m.light(24,5,56,'170,255,230');m.light(5,5,70,'170,255,230');
+  m.look('pic',16,3,'แผนผังหนีไฟชั้นเดียว ทางออกมีแค่ทางเดียว: ปลายทางเดินด้านขวา',{});
+  for(const x of[13,22])m.o('door',x,3);
+  m.o('bench',13,6,{w:2});m.o('wardrobe',11,4);m.o('bench',20,6);m.o('wardrobe',24,4);
+  m.o('box',19,4,{w:3,c:'#c8d0cc',c2:'#8e9b98'});
+  m.o('phone',22,4,{act:async()=>{
+    if(F.hMorning){await D('โทรศัพท์เครื่องสีงาช้าง สายโทรศัพท์ถูกตัดขาดตั้งแต่เมื่อไหร่ไม่รู้ ปลายสายขาดเรียบเหมือนโดนกรรไกร');return}
+    if(!F.hPhone){await D('โทรศัพท์เครื่องสีงาช้างบนเคาน์เตอร์');return}
+    if(F.hAnswered)return;F.hAnswered=1;clearInterval(phoneTimer);
+    await D('เธอยกหูโทรศัพท์ขึ้นช้า ๆ','ใบข้าว|“…ฮัลโหล”','เสียงซ่า… แล้วมีเสียงเด็กผู้หญิงนับเลขอยู่ปลายสาย','เสียงในสาย|“…เก้าสิบสี่… เก้าสิบห้า… เก้าสิบหก…”','ใบข้าว|“ใครคะ… ใครอยู่ตรงนั้น”','เสียงในสาย|“…เก้าสิบเจ็ด… เก้าสิบแปด… เก้าสิบเก้า…”');
+    SFX.scare();flash(250);shake(.8);G.map.dark=.84;G.map.tint='2,4,8';A.setMode('chase');A.set({drone:.7});
+    await D('ไฟทั้งทางเดินดับพร้อมกัน','เสียงฝีเท้าเปียก ๆ ดังมาจากทางห้องคนไข้ — ประตูห้องปิดดังปัง!','ใบข้าว|“…อย่านะ”');
+    F.hChase=1;spawnGhost(10,5,{st:'chase',sp:60,sight:120,patrol:[[12,5],[18,5]]});G.grace=1.3;quest('วิ่ง! ไปทางปลายทางเดินด้านขวา (ซ่อนก็ได้ ถ้ามันยังไม่เห็น)');autosave()}});
+  m.npc('nurse',25,5,{pal:PAL.nurse,dir:1,show:()=>!!F.nurseShow&&!F.hMorning,act:async()=>{await D('พยาบาล|“…”')}});
+  m.npc('desk',21,5,{pal:PAL.nurse,dir:0,show:()=>!!F.hMorning,act:async()=>{
+    if(F.hDischarged){await D('พยาบาล|“เดินทางดี ๆ นะคะ”');return}
+    await D('พยาบาล|“คุณใบข้าวเหรอคะ หลับสบายไหม มีแค่รอยช้ำ จะออกวันนี้เลยก็ได้ค่ะ ทางคู่กรณีจ่ายค่ารักษาให้แล้ว”');
+    const i=await ask('',['“เมื่อคืนมีพยาบาลเวรมาเดินตรวจไหมคะ”','“ไม่มีอะไรค่ะ ขอเอกสารออกเลย”']);
+    if(i===0)await D('พยาบาล|“เมื่อคืนเหรอคะ ที่นี่ไม่มีเวรดึกค่ะ ปิดตั้งแต่สี่โมงเย็น เหลือแค่ยามหน้าประตู… แต่ยามก็ลาป่วยพอดี”','ใบข้าว|“…ค่ะ”','มือของเธอสั่นจนต้องซ่อนไว้ใต้โต๊ะ');
+    F.hDischarged=1;await D('พยาบาลยื่นเอกสารออกให้ ลายมือในใบนัดหมายเขียนว่า “ผู้ป่วยออกจาก รพ.สต. ดงเงียบ”','ใบข้าว|“ดงเงียบ… หมู่บ้านที่ยายสร้อยบอกพอดี”');quest('ออกจากโรงพยาบาลทางปลายทางเดินด้านขวา ไปหาแม่')}});
+  m.ghost(null);
+},
+onEnter(){
+  if(F.hosp&&!F.hMorning&&!F.hPhone&&!F.hAnswered){F.hPhone=1;startPhone()}
+  if(F.hPhone&&!F.hAnswered&&!F.hMorning)startPhone();
+  if(F.hChase&&!F.nurseDone&&!F.hMorning){G.map.dark=.84;G.map.tint='2,4,8';A.setMode('chase');spawnGhost(10,5,{st:'chase',sp:60,sight:120,patrol:[[12,5],[18,5]]})}
+},
+tick(){if(F.hChase&&!F.nurseDone&&G.p.x>23*16){F.nurseDone=1;run(nurseScene)}}});
+
+/* ================= STORY 5 : the far village / forest / the house ================= */
+const clueCount=()=>['v2a','v2b','v2c'].filter(k=>F[k]).length;
+async function clueDone(){const n=clueCount();if(n<3){SFX.chime();return}quest('ไปนั่งพักที่ศาลาริมทาง รอให้ฟ้าค่ำ แล้วตามเสียงเพลงไปทางตะวันตก')}
+defMap('village2',{name:'บ้านดงเงียบ',sub:'หมู่บ้านที่ไม่มีใครอยากพูดถึง',w:34,h:24,floor:'.',music:'sad',start:[28,12,1],
+cfg(){return F.dusk?{dark:.5,tint:'8,6,26',plight:56,music:'tense',amb:{wind:.3,cric:.7,hum:.25},ff:5}:{wash:'rgba(120,135,160,.2)',rain:1,fog:.4,music:'sad',amb:{rain:.3,wind:.2}}},
+build(m){
+  m.border('T',1);m.rect(1,11,33,2,'p');m.rect(28,5,5,2,'R');m.rect(28,7,5,2,'W');m.set(30,8,'=');m.rect(30,9,1,2,'p');
+  m.rect(5,4,6,2,'R');m.rect(5,6,6,2,'W');m.rect(14,15,6,2,'R');m.rect(14,17,6,2,'W');m.rect(24,15,6,2,'R');m.rect(24,17,6,2,'W');m.rect(8,15,3,3,'r');
+  m.set(0,11,'p');m.set(0,12,'p');m.exit(0,11,1,2,'dong',34,13,1,async()=>{if(!F.dusk){await D(clueCount()<3?'ใบข้าว|(ยังไม่รู้เลยว่าบ้านหลังนั้นอยู่ตรงไหน ต้องถามชาวบ้านก่อน)':'ใบข้าว|(ยังสว่างอยู่… ตามที่เด็กบอก ต้องรอให้ค่ำก่อนถึงจะได้ยินเสียงเพลง)');return true}});
+  m.o('tree',3,9,{c:'#2f5a2a'});m.o('tree',3,14,{c:'#2f5a2a'});m.o('tree',6,15,{c:'#2f5a2a'});
+  for(const[x,y]of[[12,9],[22,9],[26,14],[3,18],[16,13]])m.o('bush',x,y);m.o('jar',11,15);m.o('jar',21,15);m.o('wood',30,15);
+  for(const[x,y]of[[10,10],[20,13],[27,10]])m.o('lamp',x,y,{light:F.dusk?55:0});
+  m.look('board',14,9,['ป้ายประกาศหมู่บ้าน: “ห้ามผู้ใดเข้าป่าทางตะวันตก ตั้งแต่ตะวันตกดินจนรุ่งสาง”','ใต้ป้ายมีรอยเล็บขีดเป็นตัวหนังสือบาง ๆ: “อย่าฟังเพลง”'],{w:2});
+  m.look('sign',29,11,'ป้ายโรงพยาบาลส่งเสริมสุขภาพตำบลดงเงียบ — ใครสักคนเอาสีแดงขีดฆ่าคำว่า “ส่งเสริมสุขภาพ”');
+  m.look('tomb',9,12,'ศาลเจ้าที่ไม่มีใครกล้าจุดธูป ของเซ่นเป็นข้าวสวยกับไข่ต้มหนึ่งฟอง วางใหม่ทุกวัน — แต่ไม่มีใครรู้ว่าใครวาง',{k:'rock'});
+  m.npc('bua',14,10,{pal:PAL.aunt,dir:0,act:async()=>{
+    if(F.v2a){await D('ป้าบัว|“อย่าไปนะลูก… ป้าพูดจริง”');return}
+    await D('ป้าบัว|“ไม่ซื้อก็อย่ามายืนหน้าร้าน… อ้าว คนไข้จากอนามัยเหรอ หน้าซีดเชียว”','ใบข้าว|“ป้าคะ ที่นี่มีบ้านร้างกลางป่าหรือเปล่าคะ มีหญิงชราคนหนึ่งอยู่ในนั้น”');
+    await D('ป้าบัวเงียบไปนาน มือที่เรียงผักสั่นเล็กน้อย','ป้าบัว|“…เมื่อยี่สิบปีก่อน มีผู้หญิงคนหนึ่งเดินเข้าป่าไปทางตะวันตกของหมู่บ้าน ผมเปียกชุ่มทั้งที่ฟ้าไม่ตก ไม่มีใครเห็นเธอออกมาอีก”','ป้าบัว|“แต่ทุกคืนวันพระ ฉันเห็นไฟเล็ก ๆ ในนั้น… เหมือนมีใครจุดไว้ให้เธอ”');F.v2a=1;await clueDone()}});
+  m.npc('cheoy',20,14,{pal:PAL.oldman,dir:1,act:async()=>{
+    if(F.v2b){await D('ตาเฉย|“…”');return}
+    await D('ตาเฉย|“…ใครให้เจ้าไปถามเรื่องบ้านหลังนั้น”','ใบข้าว|“หนูไม่ได้ถามเรื่องผีค่ะ หนูถามถึงแม่ของหนู”','ตาเฉย|(ถอนหายใจยาว) “…ปากทางเข้าป่า มีต้นตาลสามต้นเรียงกันทางตะวันตกสุดของหมู่บ้าน คนที่เข้าไปแล้ว ถ้าไม่กลับก่อนจันทร์ขึ้น ก็ไม่ต้องกลับ”');F.v2b=1;await clueDone()}});
+  m.npc('tom',10,14,{pal:PAL.boy,dir:0,act:async()=>{
+    if(F.v2c){await D('ต้อม|“พี่ครับ อย่าฟังนะ”');return}
+    await D('ต้อม|“พี่เป็นคนไข้ที่หลับอยู่ทั้งคืนใช่ไหมครับ ผมเห็นนะ”','ต้อม|“ตอนค่ำ ผมได้ยินเสียงเพลงจากในป่า เป็นเสียงผู้หญิงแก่ ๆ ร้องวนไปวนมา แม่ห้ามไม่ให้ผมไปฟัง แต่ผมว่ามันเพราะนะ… เหมือนเพลงที่แม่ร้องตอนผมเด็ก ๆ”','ใบข้าว|(ใจเต้นแรงจนต้องวางมือทาบอก)');F.v2c=1;await clueDone()}});
+  m.o('bench',24,13,{w:2,hide:0,act:async()=>{
+    if(F.dusk){await D('(ม้านั่งชื้นฝน เย็นเฉียบ)');return}
+    if(clueCount()<3){await D('(ยังมีเรื่องที่ต้องถามชาวบ้านก่อน ป้าผักกับตาเฉยกับเด็กชายตรงถนน)');return}
+    await D('ใบข้าวนั่งลงบนม้านั่งไม้ เธอนับเวลาด้วยเสียงฝนที่ค่อย ๆ จางไป');
+    await fade(1,1200);F.dusk=1;G.map.dark=.5;G.map.tint='8,6,26';G.map.wash=null;G.map.rain=0;G.map.fog=.3;G.map.ff=5;A.set({wind:.3,cric:.7,hum:.25});A.setMode('tense');await fade(0,1200);
+    SFX.chime();await D('ฟ้าเปลี่ยนเป็นสีม่วงเข้ม แล้วเป็นสีดำ เสียงจิ้งหรีดดังขึ้นแทนเสียงฝน','และจากทิศตะวันตก… มีเสียงเพลงเบา ๆ ลอยมากับลม','“ข้าวเอ๋ย… ข้าวน้อย… รวงอ่อนของแม่…”','ใบข้าว|(เสียงนั้น… เสียงนั้น… ไม่ผิดแน่)');
+    quest('เดินไปทางตะวันตก ผ่านต้นตาลสามต้น ตามเสียงเพลง')}});
+  m.trig(8,10,3,4,'v2scare',async()=>{if(!F.dusk){F[ 'v2scare']=0;return}spawnGhost(2,11,{st:'patrol',sight:1});SFX.whisper();await D('กลางถนนข้างหน้า มีผู้หญิงผมยาวยืนหันหลังให้เธออยู่ เปียกโชกทั้งที่ฝนหยุดแล้ว');SFX.scare();shake(.5);killGhost();await D('เธอกะพริบตาครั้งเดียว — ถนนว่างเปล่า')});
+  m.ghost(null);
+},
+tick(){if(F.dusk&&!A.tg.hum)A.tg.hum=.25}});
+
+defMap('dong',{name:'ป่าดงเงียบ',sub:'ตามเสียงเพลงไป',w:36,h:28,floor:'T',dark:.72,tint:'3,6,14',plight:52,fog:.6,ff:8,music:'tense',amb:{wind:.4,cric:.3,drone:.4},start:[34,13,1],
+build(m){
+  m.fill('T');const C=(x,y,w,h)=>m.rect(x,y,w,h,'g');
+  C(23,12,13,3);C(22,5,3,17);C(10,5,15,3);C(10,5,3,10);C(3,12,10,3);C(8,19,17,3);C(8,14,3,7);C(26,15,8,4);
+  m.rect(0,8,6,2,'R');m.rect(0,10,6,2,'W');m.rect(0,12,3,1,'g');
+  m.exit(35,12,1,3,'village2',1,11,3);
+  m.ghost({x:27,y:13,patrol:[[27,13],[23,6],[11,6],[11,13],[5,13],[11,13],[23,13],[23,20],[9,20],[9,15],[11,13]],sp:56,sight:100});
+  for(const[x,y]of[[26,12],[23,9],[16,5],[11,9],[8,13],[23,16],[15,19],[9,17],[30,14],[5,12]])m.o('bamb',x,y);
+  m.o('door',2,11,{solid:1,act:async()=>{await D('ประตูหน้าบ้านปิดสนิท ถูกล่ามโซ่หนา ๆ — จากด้านใน','ใบข้าว|(ใครก็ตามที่อยู่ข้างใน… ไม่อยากให้ใครเข้าไป)')}});
+  m.o('pic',4,11,{k:'window',c:'#0a0a12',act:async()=>{await D('หน้าต่างไม้บานหนึ่งหักครึ่งตั้งแต่เมื่อไหร่ไม่รู้ ช่องแคบพอให้คนตัวเล็กลอดเข้าไปได้','จากข้างใน มีเสียงเล็บขูดผนังเบา ๆ… และเสียงใครคนหนึ่งฮัมเพลง');
+    const i=await ask('',['ปีนเข้าไป','รอก่อน']);if(i===1)return;await fade(1,700);await enterMap('ghouse',3,8,0);await fade(0,1400)}});
+  m.look('sign',31,12,'ป้ายไม้ผุ ๆ ปักไว้ริมทาง ตัวหนังสือถูกขูดจนอ่านไม่ออก มีแค่ที่เหลือ: “…อย่า…เข้า…”');
+  m.look('tomb',28,17,['ตุ๊กตาผ้าเก่าห้อยกับกิ่งไม้ในซอกทางตัน ตัวมันเปียกชื้น','ที่หน้าอกตุ๊กตาปักด้วยด้ายแดง เป็นรูปรวงข้าวเล็ก ๆ'],{k:'rock'});
+  m.look('sign',16,8,'ใครสักคนขีดผนังต้นไม้เป็นรอยขีดเล็ก ๆ นับไว้ทีละขีด… ขึ้นเป็นร้อยแล้วเริ่มใหม่');
+  m.look('shrine',9,19,'ศาลเล็ก ๆ ที่ใครสักคนสร้างด้วยก้อนหิน ข้างในมีเสื้อเด็กผืนเล็ก ๆ พับไว้อย่างดี');
+  m.trig(17,5,3,3,'dg1',async()=>{SFX.whisper();subtitle('… อย่ามา … กลับไป …',2200);await D('เสียงกระซิบดังมาจากหลังต้นไม้ ไม่ใช่เสียงผู้หญิงเสียงเดียวที่เธอเคยได้ยิน มันเหมือนหลายเสียงซ้อนกัน','“…อย่ามา… ตรงนี้ไม่ใช่ที่ของเธอ…”');A.tg.hum=.4});
+  m.trig(26,15,6,3,'dg2',async()=>{SFX.thud();A.setMode('chase');await wait(300);A.setMode('tense');await D('มีบางอย่างตกลงมาจากต้นไม้เบื้องบน — ตุ๊กตาผ้า มันนอนหงายอยู่ตรงเท้าเธอ','ปากที่ปักด้วยด้ายแดงของมัน… ยิ้ม')});
+},
+tick(){const d=Math.hypot(G.p.x-40,G.p.y-200);A.tg.hum=clamp(1-d/520,.05,1)*.9}});
+
+defMap('ghouse',{name:'บ้านร้างกลางป่า',sub:'',w:14,h:10,floor:'=',dark:.82,tint:'4,6,14',plight:48,music:'sad',amb:{wind:.2,drone:.3},start:[3,8,0],
+build(m){
+  m.fill('W');m.rect(1,2,12,7,'=');m.light(7,5,70,'150,170,210');m.light(7,4,60,'150,170,210');
+  m.o('wmark',2,1,{w:6});m.o('wmark',8,1,{w:6});m.o('wmark',1,4,{w:3});
+  m.look('wmark',2,1,['ผนังทั้งด้านเต็มไปด้วยรอยเล็บขูดซ้ำ ๆ นับพันครั้ง','“ฉันมีลูก ฉันมีลูก ฉันมีลูก  อย่าให้ลูกเข้ามาใกล้”','บางรอยจางจนเกือบมองไม่ออก — เหมือนถูกขูดซ้ำเพราะลืมว่าเคยเขียนไปแล้ว'],{w:6});
+  m.look('box',2,6,['ผ้าห่มผืนเก่าปูอยู่บนพื้น พับเป็นรูปที่นอนเล็ก ๆ สำหรับเด็ก','ไม่มีเด็กนอนที่นี่มานานแล้ว แต่ผ้านั้นถูกปัดฝุ่นอยู่ทุกวัน'],{c:'#5a4a5a',c2:'#3a2a3a'});
+  m.look('box',11,6,'ชามกะลาใบเดียว ข้างในมีไข่ต้มฟองเดียว ยังไม่ได้แกะเปลือก',{c:'#a89a78',c2:'#6a5a3a'});
+  m.npc('mother',7,5,{pal:{skin:'#c9a688',hair:'#d8d8d8',top:'#4a3a58',bot:'#2a2238',shoe:'#222',style:'long'},dir:2});
+  m.trig(3,5,8,4,'finale',finale);
+}});
+
+async function finale(){
+  A.setMode('sad');A.set({hum:.2,drone:.3,wind:.15});
+  await D('ภายในมืดสนิท มีเพียงแสงจันทร์ที่ลอดหลังคารั่วลงมาเป็นลำ','หญิงชราผมขาวยาวนั่งหันหลังอยู่กลางห้อง ผอมจนเห็นกระดูก เสียงฮัมเพลงของเธอขาดเป็นช่วง ๆ — เหมือนลืมท่อนต่อไป');
+  await walk(G.p,7,7,30);G.p.dir=2;
+  await D('ใบข้าว|“ยายคะ… หนูมาตามหาคนค่ะ ยายเคยเห็นผู้หญิงคนหนึ่งไหมคะ เขาเป็นแม่ของหนู”','หญิงชรา|“…หน้าตาเป็นยังไงล่ะ”','ใบข้าว|“หนู… จำไม่ได้ค่ะ” (เธอหัวเราะทั้งน้ำตา) “แต่เขาใจดีมากนะคะ เขาไม่ชอบกินไข่”','หญิงชราไม่รู้ว่าทำไมประโยคนั้นถึงทำให้เจ็บในอก',
+    'หญิงชรา|“หนีไปนังหนู” (เธอกระซิบ) “ไปเดี๋ยวนี้ มันหิว”');
+  let tries=0,stay=false;
+  while(!stay){
+    const i=await ask('ใบข้าวเห็นว่ายายตัวสั่น ผอมจนเห็นกระดูก และอยู่คนเดียว…',['ถอยออกไป','คลุมเสื้อให้ยาย']);
+    if(i===0&&tries<3){tries++;await D(tries<2?'เธอถอยไปสองก้าว แต่เสียงไอแห้ง ๆ ของยายทำให้เท้าติดพื้น':'ใบข้าว|(…ถ้าตอนนี้แม่ของหนูแก่และอยู่คนเดียวอยู่ที่ไหนสักแห่ง หนูก็อยากให้มีใครสักคนไม่ทิ้งแม่ไป)')}
+    else stay=true;
+  }
+  await D('เธอจึงไม่หนี เธอถอดเสื้อกันหนาว เดินเข้าไปคลุมไหล่ให้ยายอย่างแผ่วเบา');
+  await walk(G.p,7,6,25);SFX.rustle();
+  await D('ใบข้าว|“ไม่หนาวแล้วนะคะ”','…','นั่นคือตอนที่มีดแทงเข้ามา');
+  SFX.thud();flash(500);shake(1);A.setMode('none');A.set({});await fade(1,200);await wait(900);
+  showScene('hug');A.setMode('sad');A.set({wind:.1,hum:.3});await fade(0,900);
+  await D('ใบข้าวล้มลงบนตักของหญิงชรา ท่าเดียวกับที่เคยนอนทุกคืนตอนห้าขวบ','เธอหนาว และมืดมาก เธอกลัวเหลือเกิน และในวินาทีสุดท้าย คนอายุยี่สิบหกก็กลับไปเป็นเด็กหกขวบ เธอทำอย่างเดียวที่เคยถูกสอนให้ทำเวลาหลงทาง','เธอร้องเพลง');
+  await D('ใบข้าว|“ข้าวเอ๋ย… ข้าวน้อย… รวงอ่อนของแม่…\nลมแรงอย่าแพ้… ฝนมา… อย่ากลัว…\nค่ำไหนมืดนัก… มองไม่เห็นตัว…”','เสียงเธอขาดไป เธอไม่มีแรงร้องวรรคสุดท้าย');
+  SFX.chime();await D('ในความเงียบนั้น มีเสียงแหบพร่าเสียงหนึ่งร้องต่อ โดยที่เจ้าของเสียงไม่รู้ตัว','หญิงชรา|“…ร้องเพลงนี้รัว ๆ… แม่จะหาเจอ”');
+  flash(900);A.set({});await D('แล้วทุกอย่างก็กลับมา ยี่สิบปีกลับมาในลมหายใจเดียว ไข่ฟองเดียว เปียสองข้าง กระดุมเม็ดนั้น เสียงนับเลข ชื่อ');
+  await D('แม่|“…ใบข้าว?”','แม่ประคองหน้าลูกด้วยมือที่เปื้อนเลือดลูก กรีดร้อง กดแผล เรียกให้ใครก็ได้มาช่วย ในป่าที่แม่เลือกเองเพราะไม่มีใครได้ยิน','แม่|“ไม่ ไม่ ไม่ลูก แม่ทิ้งหนูเพื่อให้หนูรอด แม่ทิ้งหนูเพื่อให้หนูรอด…”');
+  await D('ใบข้าวมองหน้านั้น หน้าที่เธอลืมไปยี่สิบปี แล้วเธอก็ยิ้ม','ใบข้าว|“อ๋อ… แม่หน้าตาแบบนี้เอง”','แม่|“แม่ขอโทษ แม่ขอโทษลูก”','ใบข้าว|“แม่จ๋า… หนูนับถึงร้อยได้แล้วนะ… ได้ตั้งแต่คืนนั้นเลย… หนูอยากอวดแม่”','แม่|“เก่งมากลูก เก่งมาก อย่าหลับนะ”','ใบข้าว|“แม่ไม่มาสักที… หนูเลยมาหาเอง”');
+  await D('มือเธอยกขึ้นแตะแก้มแม่ เบาเหมือนมือเด็ก','ใบข้าว|“เจอแล้ว… ดวงใจของหนู”','แล้วมือนั้นก็ตกลง');
+  await fade(1,1400);hideScene();A.setMode('none');await wait(800);
+  showScene('wall',8);A.setMode('sad');A.set({wind:.1});await fade(0,1200);
+  await D('สามวันต่อมา ชาวบ้านพังประตูเข้าไป','พวกเขาพบหญิงชราคนหนึ่งนั่งกอดศพหญิงสาวไว้บนตัก เธอถักเปียให้ศพอย่างเรียบร้อย ห่มเสื้อกันหนาวให้ และโยกตัวเบา ๆ เหมือนกล่อมเด็กนอน','ข้างตัวมีสมุดบันทึกเปิดอยู่ เธออ่านมันครบทุกหน้าแล้ว','มันกินความทรงจำของเธออีกครั้งในคืนที่สอง เธอจำไม่ได้อีกแล้วว่าผู้หญิงในอ้อมแขนคือใคร ไม่รู้ว่าทำไมตัวเองถึงร้องไห้ไม่หยุด เธอรู้แค่ว่า ห้ามปล่อยมือจากเด็กคนนี้');
+  await D('ตำรวจ|“ยายครับ ยายทำอะไรอยู่”','หญิงชรา|“ชู่… เบา ๆ นะพ่อ ลูกฉันเขาซ่อนแอบอยู่”','เธอลูบผมศพนั้น และยิ้มอย่างอ่อนโยน','หญิงชรา|“ฉันต้องนับให้ถึงร้อยก่อน แล้วจะไปหาเขา”','“…เก้าสิบแปด”','“…เก้าสิบเก้า”','เช้าวันนั้น ยายหลับไปทั้งที่ยังกอดลูกอยู่ และไม่ตื่นขึ้นมาอีก');
+  SFX.scratch();await D('บนผนังข้างตัวเธอ ใต้รอยเล็บเก่านับพันที่เขียนว่า “ฉันมีลูก” มีรอยใหม่อยู่บรรทัดเดียว','“ร้อย. แม่มาแล้วนะลูก”');
+  await fade(1,1800);hideScene();A.setMode('none');A.set({});Store.clear();G.mode='title';G.map=null;setQuest('');
+  await fade(0,1);uiShow(`<h1>จบ</h1><p>“เจอแล้ว… ดวงใจของหนู”</p><p class="dim">ขอบคุณที่เล่น “ซ่อนแอบ” จนจบ<br>เนื้อเรื่องต้นฉบับ: ผู้ใช้ · ภาพ เสียง และเกม: สร้างด้วยโค้ดทั้งหมด</p><button class="btn px" id="bAg">กลับหน้าแรก</button>`);$('ui').style.background='#000';
+  $('bAg').onclick=()=>{uiHide();toTitle()};
+}
+
+/* ================= BOOT ================= */
+async function downloadGame(){
+  const b=$('bDl');b.textContent='กำลังเตรียมไฟล์…';
+  let html='';
+  try{const r=await fetch(location.href.split('#')[0],{credentials:'include'});html=await r.text();if(html.indexOf('SAVE_KEY')<0||html.indexOf('finale')<0)html=''}catch(e){html=''}
+  if(!html)html='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+  const blob=new Blob([html],{type:'text/html'}),a=document.createElement('a');
+  try{const dl=await claude.use('downloads');
+    if(!dl)throw 0;await dl.save({filename:'sonhaep-horror-game.html',data:blob});
+    b.textContent='✓ ดาวน์โหลดแล้ว — ดับเบิลคลิกไฟล์เพื่อเล่น'}
+  catch(e){b.textContent=(e&&e.code==='declined')?'⬇ ดาวน์โหลดเกมเป็นไฟล์':'ดาวน์โหลดไม่ได้ในหน้านี้'}
+}
+function toTitle(){
+  G.mode='title';G.map=null;G.busy=false;G.dead=false;G.menu=false;hideDlg();$('hide').style.opacity=0;setQuest('');showScene('title');A.set({wind:.12,drone:.25});A.setMode('lull');
+  const s=Store.get();
+  uiShow(`<h1>ซ่อนแอบ</h1><p class="dim">เกมสยองขวัญพิกเซล · เล่นประมาณ 20 นาที</p><p>เรื่องของใบข้าว กับแม่ที่เล่นซ่อนแอบ แล้วไม่เคยกลับมา</p><button class="btn px" id="bNew">เริ่มเกมใหม่</button>${s?'<button class="btn px" id="bCont">เล่นต่อจากที่เซฟไว้</button>':''}${location.protocol==='file:'?'':'<button class="btn px" id="bDl">⬇ ดาวน์โหลดเกมเป็นไฟล์ (ส่งให้เพื่อนเล่น)</button>'}<p class="dim">🎧 แนะนำให้ใส่หูฟัง<br>เดิน: WASD / ลูกศร / จอยสติ๊กบนจอ · ดู-คุย: เว้นวรรค หรือปุ่ม “ดู” · วิ่ง: Shift</p>`);
+  $('ui').style.background='rgba(0,0,0,.38)';
+  $('bNew').onclick=newGame;if(s)$('bCont').onclick=cont;
+  if($('bDl')){$('bDl').onclick=downloadGame;try{if(window.claude&&claude.use)claude.use('downloads').then(d=>{if(!d&&$('bDl'))$('bDl').style.display='none'}).catch(()=>{})}catch(e){}}
+}
+async function newGame(){
+  A.init();A.resume();uiHide();Store.clear();for(const k in F)delete F[k];G.items=[];refreshItems();setQuest('');G.play=0;G.mode='play';G.busy=true;G.dead=false;G.map=null;G.lastName='';G.pal=null;
+  await fade(1,1);await prologue();G.busy=false;
+}
+async function cont(){
+  A.init();A.resume();uiHide();G.mode='play';G.busy=true;hideScene();await fade(1,1);
+  const ok=await loadGame();if(!ok){G.busy=false;toTitle();await fade(0,300);return}
+  await fade(0,900);G.busy=false;
+}
+resize();requestAnimationFrame(frame);toTitle();
+
+</script></body></html>
